@@ -4128,6 +4128,42 @@ function getPairPromo(list) {
   res.discount = res.sets * PROMO_PAIR.off;
   return res;
 }
+// ★ 髮夾任選 2 卡優惠：商品名稱同時有「髮夾」和「2支入」才算
+// 單卡價 → 2 卡價；同價位的才湊成一組（不同價位不另外折）
+const CLIP_PAIR_PRICES = { 60: 100, 80: 150 };
+function isClipPairProduct(p) {
+  const n = ((p && p.name) || '').replace(/\s/g, '').replace(/２/g, '2');
+  return n.indexOf('髮夾') >= 0 && n.indexOf('2支入') >= 0;
+}
+// 從購物車直接跳到髮夾商品
+function showClipProducts() {
+  if (typeof closeCart === 'function') closeCart();
+  const input = document.getElementById('searchInput');
+  if (!input) return;
+  input.value = '髮夾';
+  input.dispatchEvent(new Event('input'));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function getClipPromo(list) {
+  const res = { discount: 0, sets: 0, hints: [] };
+  if (!Array.isArray(list)) return res;
+  const byPrice = {};
+  list.forEach(i => {
+    const p = (typeof allProducts !== 'undefined' ? allProducts : []).find(x => x.id === i.productId) || i;
+    if (!isClipPairProduct(p)) return;
+    const price = Number(i.price) || 0;
+    if (!CLIP_PAIR_PRICES[price]) return;
+    byPrice[price] = (byPrice[price] || 0) + (i.qty || 1);
+  });
+  Object.keys(byPrice).forEach(k => {
+    const price = Number(k), n = byPrice[k], pair = CLIP_PAIR_PRICES[price];
+    const sets = Math.floor(n / 2);
+    res.sets += sets;
+    res.discount += sets * (price * 2 - pair);
+    if (n % 2 === 1) res.hints.push(`再加 1 卡 $${price} 的髮夾，2 卡只要 $${pair}`);
+  });
+  return res;
+}
 const SHIPPING_METHODS = [
   { id: 'store_pickup',       name: '到店自取', fee: 0,  desc: '新竹縣湖口鄉明德街210號｜營業時間內取貨' },
   { id: 'convenience_store',  name: '7-11 / 全家 / 萊爾富 店到店', fee: 60, desc: '寄達您指定的超商門市，需填店號 + 店名' },
@@ -4433,16 +4469,22 @@ function isPreorderColor(p, color) {
 }
 // ★ 預購優惠：所有預購品（整件 / 預購色 / 預購尺寸）一律現折 $50
 const PREORDER_OFF = 50;
-function preorderPriceOf(p) { return Math.max(0, (p.price || 0) - PREORDER_OFF); }
+// ★ 配件預購不折（要跟 Apps Script validateOrderItems_ 一致）
+const PREORDER_OFF_EXCLUDE_CATS = ['配件'];
+function preorderOffOf(p) { return p && PREORDER_OFF_EXCLUDE_CATS.indexOf(p.cat) >= 0 ? 0 : PREORDER_OFF; }
+function preorderPriceOf(p) { return Math.max(0, (p.price || 0) - preorderOffOf(p)); }
 function variantPrice(p, color, size) { return isPreorderVariant(p, color, size) ? preorderPriceOf(p) : (p.price || 0); }
 // 價格顯示：整件預購 → 劃線原價＋預購價；部分顏色/尺寸預購 → 原價＋小字提示
 function priceHtml(p, cls) {
   const orig = (p.price || 0).toLocaleString();
-  if (p.preorder === true) {
+  if (p.preorder === true && preorderOffOf(p) > 0) {
     return `<div class="${cls}"><span style="font-size:.62em;text-decoration:line-through;opacity:.55;margin-right:6px;font-weight:500;">NT$${orig}</span><span class="currency">NT$</span>${preorderPriceOf(p).toLocaleString()}<span class="pre-off-tag">預購價</span></div>`;
   }
-  if (hasAnyPreorder(p)) {
-    return `<div class="${cls}"><span class="currency">NT$</span>${orig}<span class="pre-off-tag">預購款現折$${PREORDER_OFF}</span></div>`;
+  if (hasAnyPreorder(p) && preorderOffOf(p) > 0) {
+    return `<div class="${cls}"><span class="currency">NT$</span>${orig}<span class="pre-off-tag">預購款現折$${preorderOffOf(p)}</span></div>`;
+  }
+  if (isClipPairProduct(p) && CLIP_PAIR_PRICES[p.price]) {
+    return `<div class="${cls}"><span class="currency">NT$</span>${orig}<span class="pre-off-tag">任選2卡$${CLIP_PAIR_PRICES[p.price]}</span></div>`;
   }
   return `<div class="${cls}"><span class="currency">NT$</span>${orig}</div>`;
 }
@@ -5445,6 +5487,7 @@ function renderDetail() {
         ${p.cat ? `<div class="detail-cat">${escapeHtml(p.cat)}</div>` : ''}
         <h1 class="detail-name">${escapeHtml(p.name || '')}${isPreorder ? `<span style="margin-left:8px;vertical-align:middle;display:inline-block;">${preorderBadge({ size: 'md' })}</span>` : ''}</h1>
         ${priceHtml(p, 'detail-price')}
+        ${isClipPairProduct(p) && CLIP_PAIR_PRICES[p.price] ? `<div style="margin:-4px 0 12px;font-size:12px;color:#9A6A3E;">🎀 任選 2 卡 $${CLIP_PAIR_PRICES[p.price]}，不同系列可以混搭（同價位才算）</div>` : ''}
 
         ${p.link ? `
           <a href="${escapeAttr(p.link)}" target="_blank" rel="noopener"
@@ -5991,7 +6034,8 @@ function getCartTotal() {
   const bundleHits = (typeof detectShopBundles === 'function') ? detectShopBundles(cart) : [];
   const bundleDisc = bundleHits.reduce((s, h) => s + h.savings, 0);
   const pairDisc = getPairPromo(cart).discount; // ★ 雙11 任2件折
-  return Math.max(0, sub - bundleDisc - pairDisc);
+  const clipDisc = getClipPromo(cart).discount; // ★ 髮夾任選 2 卡
+  return Math.max(0, sub - bundleDisc - pairDisc - clipDisc);
 }
 
 function getCartCount() {
@@ -6062,7 +6106,17 @@ function renderCart() {
     </div>`;
   }
 
-  body.innerHTML = bundleHtml + pairHtml + freeShipHtml + cart.map(item => `
+  // ★ 髮夾任選 2 卡提示
+  const cp = getClipPromo(cart);
+  let clipHtml = '';
+  if (cp.discount > 0 || cp.hints.length > 0) {
+    clipHtml = `<div style="margin:0 0 10px;padding:10px 12px;background:linear-gradient(135deg,#F5EBDD,#F2D5B5);border:1px solid var(--border-strong);border-radius:10px;font-size:13px;color:#6E5536;">
+      ${cp.discount > 0 ? `🎀 <strong>髮夾任選 2 卡</strong>　已折 <strong>NT$${cp.discount.toLocaleString()}</strong>` : `🎀 <strong>髮夾任選 2 卡優惠</strong>`}
+      ${cp.hints.map(h => `<div style="font-size:12px;margin-top:3px;color:var(--text-soft);">${h}　<a href="javascript:void(0)" onclick="showClipProducts()" style="color:#9A6A3E;font-weight:700;text-decoration:underline;white-space:nowrap;">去挑髮夾 →</a></div>`).join('')}
+    </div>`;
+  }
+
+  body.innerHTML = bundleHtml + pairHtml + clipHtml + freeShipHtml + cart.map(item => `
     <div class="cart-item">
       <div class="cart-item-img">
         ${item.image
@@ -6304,9 +6358,12 @@ function updateCheckoutTotals() {
   const feeHtml = isFree
     ? `<span class="free-tag">已享免運 🎉</span>`
     : (fee === 0 ? `免費` : `NT$${fee.toLocaleString()}`);
+  const pairOff = getPairPromo(cart).discount;
+  const clipOff = getClipPromo(cart).discount;
   document.getElementById('summaryTotals').innerHTML = `
-    ${getPairPromo(cart).discount > 0 ? `<div class="summary-total-row"><span>🎉 ${PROMO_PAIR.label}</span><span>−NT$${getPairPromo(cart).discount.toLocaleString()}</span></div>` : ''}
-    <div class="summary-total-row"><span>商品小計${getPairPromo(cart).discount > 0 ? '（已折扣）' : ''}</span><span>NT$${subtotal.toLocaleString()}</span></div>
+    ${pairOff > 0 ? `<div class="summary-total-row"><span>🎉 ${PROMO_PAIR.label}</span><span>−NT$${pairOff.toLocaleString()}</span></div>` : ''}
+    ${clipOff > 0 ? `<div class="summary-total-row"><span>🎀 髮夾任選 2 卡</span><span>−NT$${clipOff.toLocaleString()}</span></div>` : ''}
+    <div class="summary-total-row"><span>商品小計${(pairOff > 0 || clipOff > 0) ? '（已折扣）' : ''}</span><span>NT$${subtotal.toLocaleString()}</span></div>
     <div class="summary-total-row"><span>運費</span><span>${feeHtml}</span></div>
     <div class="summary-total-row grand"><span>總計</span><span class="amount">NT$${total.toLocaleString()}</span></div>
   `;
@@ -6370,7 +6427,7 @@ async function submitOrder() {
     itemCount: getCartCount(),
     subtotal, total,
     // ★ 雙11：把折扣寫進備註，POS 看訂單時知道為什麼金額比較少
-    note: (() => { const pd = getPairPromo(cart).discount; const tag = pd > 0 ? `【${PROMO_PAIR.label} −$${pd}】` : ''; return [tag, note].filter(Boolean).join(' '); })(),
+    note: (() => { const pd = getPairPromo(cart).discount; const tag = pd > 0 ? `【${PROMO_PAIR.label} −$${pd}】` : ''; const cd = getClipPromo(cart).discount; const ctag = cd > 0 ? `【髮夾任選2卡 −$${cd}】` : ''; return [tag, ctag, note].filter(Boolean).join(' '); })(),
   };
 
   showLoading('送出訂單中...');
