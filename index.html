@@ -812,14 +812,15 @@ main {
 /* ===== 詳情頁 layout ===== */
 .detail-layout {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
 }
+.detail-layout > * { min-width: 0; }
 @media (min-width: 768px) {
-  .detail-layout { grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+  .detail-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
 }
 @media (min-width: 1024px) {
-  .detail-layout { grid-template-columns: 1.1fr 1fr; }
+  .detail-layout { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
 }
 
 /* ===== 詳情頁圖片 ===== */
@@ -8816,7 +8817,7 @@ function initBodyCheck() {
     var drawGarland = function () {
       var w = header.clientWidth, span = Math.min(260, Math.max(90, w * 0.24));
       wrap.innerHTML = '<svg xmlns="' + NS + '" viewBox="0 0 ' + w + ' 19" preserveAspectRatio="none"><g fill="#FFFFFF" transform="translate(0 4)">' +
-        drift(span, false, w, 1) + drift(span, true, w, 50) + '</g>' + snowman(w - (w < 500 ? 30 : 46)) + '</svg>';
+        drift(span, false, w, 1) + drift(span, true, w, 50) + '</g>' + snowman(w < 500 ? w * 0.5 : w - 46) + '</svg>';
     };
     drawGarland();
     var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(drawGarland, 150); });
