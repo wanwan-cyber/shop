@@ -5831,6 +5831,10 @@ function saveMyPhone(phone) {
   if (!phone) return;
   try { localStorage.setItem(PHONE_KEY, phone); } catch (e) {}
 }
+// 🛡 看留言、留言、改門市時要附上下單的手機號碼，雲端核對相符才會處理
+function orderPhone(o) {
+  return String((o && o.phone) || getSavedPhone() || '');
+}
 function clearMyPhone() {
   try { localStorage.removeItem(PHONE_KEY); } catch (e) {}
 }
@@ -5914,7 +5918,7 @@ function saveOrdersBulk(newOrders) {
         if (existing.status !== o.status) result.statusChanged++;
       }
       // 雲端不再回傳姓名等個資 → 保留這台裝置原本就有的欄位
-      orders[o.orderNo] = Object.assign(existing && existing.name ? { name: existing.name } : {}, o);
+      orders[o.orderNo] = Object.assign(existing ? { name: existing.name || '', phone: existing.phone || '' } : {}, o);
     });
     const trimmed = trimOrdersMap(orders, MAX_LOCAL_ORDERS);
     localStorage.setItem(ORDERS_KEY, JSON.stringify(trimmed));
@@ -6850,6 +6854,7 @@ async function submitStoreUpdate() {
       body: JSON.stringify({
         action: 'updateOrderStore',
         orderNo: lastOrder.orderNo,
+        phone: orderPhone(lastOrder),
         cvsStoreCode: '',
         cvsStoreName: name,
       }),
@@ -6883,7 +6888,7 @@ async function loadChatMessages() {
   const btn = document.getElementById('chatRefreshBtn');
   if (btn) btn.disabled = true;
   try {
-    const res = await fetchWithTimeout(`${APPS_SCRIPT_URL}?action=getOrderMessages&orderNo=${encodeURIComponent(lastOrder.orderNo)}&_t=${Date.now()}`);
+    const res = await fetchWithTimeout(`${APPS_SCRIPT_URL}?action=getOrderMessages&orderNo=${encodeURIComponent(lastOrder.orderNo)}&phone=${encodeURIComponent(orderPhone(lastOrder))}&_t=${Date.now()}`);
     const data = await res.json();
     if (!lastOrder || lastOrder.orderNo !== viewingNo) return; // 已切到別張訂單
     if (!data.ok) throw new Error(data.error || '載入訊息失敗');
@@ -6933,6 +6938,7 @@ async function sendChatMessage() {
       method: 'POST',
       body: JSON.stringify({
         action: 'addOrderMessage',
+        phone: orderPhone(lastOrder),
         message: {
           orderNo: lastOrder.orderNo,
           sender: 'customer',
