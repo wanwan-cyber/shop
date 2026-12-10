@@ -5287,12 +5287,11 @@ function handleRoute() {
 
   if (hash === '#/order-success' || hash.startsWith('#/order-success/')) {
     // 若 lastOrder 空，嘗試從 URL 拿 orderNo 從 localStorage 恢復
-    if (!lastOrder) {
-      const parts = hash.split('/');
-      const orderNo = decodeURIComponent(parts[parts.length - 1] || '');
-      if (orderNo && orderNo !== 'order-success') {
-        lastOrder = getOrderLocal(orderNo);
-      }
+    // ★ 網址上的訂單跟目前的不同 → 換成網址那一張（修正點第二張訂單還顯示第一張）
+    const hashParts = hash.split('/');
+    const hashOrderNo = decodeURIComponent(hashParts[hashParts.length - 1] || '');
+    if (hashOrderNo && hashOrderNo !== 'order-success' && (!lastOrder || lastOrder.orderNo !== hashOrderNo)) {
+      lastOrder = getOrderLocal(hashOrderNo);
     }
     if (!lastOrder) {
       location.hash = '';
@@ -5308,11 +5307,13 @@ function handleRoute() {
     // ★ v2.9.26 一併拉自訂修改（免運）
     // ★ v2.9.27 一併拉加品項
     if (lastOrder && lastOrder.orderNo) {
+      const viewingNo = lastOrder.orderNo;
       Promise.all([
         fetchOrderSwap(lastOrder.orderNo),
         fetchOrderOverride(lastOrder.orderNo),
         fetchOrderAddedItems(lastOrder.orderNo),
       ]).then(([swapInfo, override, addedItems]) => {
+        if (!lastOrder || lastOrder.orderNo !== viewingNo) return; // 已切到別張訂單
         let changed = false;
         if (swapInfo && Object.keys(swapInfo.swapMap || {}).length > 0) {
           lastOrder._swapInfo = swapInfo; changed = true;
@@ -5839,6 +5840,30 @@ function maskPhone(phone) {
   return phone.slice(0, 3) + '****' + phone.slice(-3);
 }
 
+// 🛡 訂單資料先過濾再顯示：金額一律轉數字、會被當成程式碼的符號換成全形、圖片只收正常網址
+const ORDER_NUM_KEYS = ['price', 'qty', 'subtotal', 'total', 'shippingFee', 'itemCount', 'diff', 'discount'];
+function cleanOrderValue(key, v) {
+  if (ORDER_NUM_KEYS.includes(key)) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
+  if (v === null || v === undefined || typeof v === 'boolean' || typeof v === 'number') return v;
+  if (key === 'image') return /^https?:\/\/[^\s<>"'`\\]+$/i.test(String(v)) ? String(v) : '';
+  if (Array.isArray(v)) return v.map(x => cleanOrderValue('', x));
+  if (typeof v === 'object') {
+    const out = {};
+    Object.keys(v).forEach(k => { if (k !== '__proto__') out[k] = cleanOrderValue(k, v[k]); });
+    return out;
+  }
+  const map = { '<': '＜', '>': '＞', '"': '＂', "'": '’', '`': '｀', '\\': '＼' };
+  return String(v).replace(/[<>"'`\\]/g, c => map[c]);
+}
+function sanitizeOrder(raw) {
+  const o = cleanOrderValue('', (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {});
+  ['orderNo', 'createdAt', 'status'].forEach(k => {
+    if (o[k] !== undefined && o[k] !== null) o[k] = typeof o[k] === 'object' ? '' : String(o[k]);
+  });
+  o.items = (Array.isArray(o.items) ? o.items : []).filter(i => i && typeof i === 'object' && !Array.isArray(i));
+  return o;
+}
+
 function saveOrderLocal(order) {
   try {
     const raw = localStorage.getItem(ORDERS_KEY);
@@ -5877,6 +5902,7 @@ function trimOrdersMap(ordersMap, max) {
 function saveOrdersBulk(newOrders) {
   const result = { added: 0, updated: 0, statusChanged: 0 };
   if (!Array.isArray(newOrders) || newOrders.length === 0) return result;
+  newOrders = newOrders.map(sanitizeOrder); // 🛡 先過濾再存
   try {
     const raw = localStorage.getItem(ORDERS_KEY);
     const orders = raw ? JSON.parse(raw) : {};
@@ -5887,7 +5913,8 @@ function saveOrdersBulk(newOrders) {
         result.updated++;
         if (existing.status !== o.status) result.statusChanged++;
       }
-      orders[o.orderNo] = o;
+      // 雲端不再回傳姓名等個資 → 保留這台裝置原本就有的欄位
+      orders[o.orderNo] = Object.assign(existing && existing.name ? { name: existing.name } : {}, o);
     });
     const trimmed = trimOrdersMap(orders, MAX_LOCAL_ORDERS);
     localStorage.setItem(ORDERS_KEY, JSON.stringify(trimmed));
@@ -5935,7 +5962,7 @@ function getOrderLocal(orderNo) {
     const raw = localStorage.getItem(ORDERS_KEY);
     if (!raw) return null;
     const orders = JSON.parse(raw);
-    return orders[orderNo] || null;
+    return orders[orderNo] ? sanitizeOrder(orders[orderNo]) : null;
   } catch (e) { return null; }
 }
 
@@ -5945,7 +5972,7 @@ function getAllLocalOrders() {
     const raw = localStorage.getItem(ORDERS_KEY);
     if (!raw) return [];
     const orders = JSON.parse(raw);
-    return Object.values(orders || {}).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    return Object.values(orders || {}).map(sanitizeOrder).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
   } catch (e) { return []; }
 }
 
@@ -6852,11 +6879,13 @@ let chatMessages = [];
 
 async function loadChatMessages() {
   if (!lastOrder || !lastOrder.orderNo) return;
+  const viewingNo = lastOrder.orderNo;
   const btn = document.getElementById('chatRefreshBtn');
   if (btn) btn.disabled = true;
   try {
     const res = await fetchWithTimeout(`${APPS_SCRIPT_URL}?action=getOrderMessages&orderNo=${encodeURIComponent(lastOrder.orderNo)}&_t=${Date.now()}`);
     const data = await res.json();
+    if (!lastOrder || lastOrder.orderNo !== viewingNo) return; // 已切到別張訂單
     if (!data.ok) throw new Error(data.error || '載入訊息失敗');
     chatMessages = data.messages || [];
     renderChatMessages();
@@ -7200,7 +7229,7 @@ function switchPhone() {
 
 function renderMyOrderCard(o) {
   const status = o.status || 'unpaid';
-  const label = ORDER_STATUS_LABEL[status] || status;
+  const label = ORDER_STATUS_LABEL[status] || escapeHtml(status);
   const color = ORDER_STATUS_COLOR[status] || '#999';
   const items = Array.isArray(o.items) ? o.items : [];
   const itemCount = items.reduce((s, i) => s + (i.qty || 0), 0);
