@@ -530,6 +530,7 @@ main {
 }
 
 .pre-off-tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #F5E6D6; color: #9A6A3E; font-size: 10px; font-weight: 600; vertical-align: middle; letter-spacing: .5px; font-family: inherit; }
+.pre-off-tag[hidden] { display: none; }
 .card-price .currency { font-size: 11px; margin-right: 1px; opacity: 0.7; }
 
 /* ===== EMPTY STATE ===== */
@@ -4304,6 +4305,8 @@ async function loadBundles() {
       if (typeof renderCart === 'function') { try { renderCart(); } catch(e) {} }
       // 首頁組合優惠區塊
       if (typeof renderBundlesPromo === 'function') { try { renderBundlesPromo(); } catch(e) {} }
+      try { fillQtyDeals(); } catch(e) {}
+      if (document.getElementById('summaryTotals')) { try { updateCheckoutTotals(); } catch(e) {} }
     }
   } catch (err) { console.warn('無法載入組合價', err); }
 }
@@ -4314,7 +4317,7 @@ function renderBundlesPromo() {
   if (!el) return;
   // 只顯示現在生效的組合，且所有商品都在上架中
   const activeBundles = (SHOP_BUNDLES || []).filter(b => {
-    if (!isShopBundleActiveNow(b)) return false;
+    if (!isShopBundleActiveNow(b) || isQtyDeal(b)) return false;
     if (!Array.isArray(b.productIds) || b.productIds.length < 2) return false;
     // 檢查商品是否都存在且上架
     return b.productIds.every(pid => {
@@ -4410,6 +4413,43 @@ function isShopBundleActiveNow(b, now) {
   return true;
 }
 
+// ★ 同款多件組合價（POS「編輯商品 → 組合價」設定；productIds 重複同一個商品，例 [A, A]）
+function isQtyDeal(b) {
+  return !!b && Array.isArray(b.productIds) && b.productIds.length >= 2 && b.productIds.every(x => x === b.productIds[0]);
+}
+// 這個商品現在有效的同款組合；髮夾另有「任選 2 卡」，不重複折
+function qtyDealOf(pid) {
+  const b = (SHOP_BUNDLES || []).find(x => isQtyDeal(x) && x.productIds[0] === pid && isShopBundleActiveNow(x));
+  if (!b) return null;
+  const p = (typeof allProducts !== 'undefined' ? allProducts : []).find(x => x.id === pid);
+  if (p && (isClipPairProduct(p) || b.price >= (p.price || 0) * b.productIds.length)) return null;
+  return { qty: b.productIds.length, total: b.price };
+}
+function bundleLabel(b) {
+  if (!isQtyDeal(b)) return b.name;
+  const p = allProducts.find(x => x.id === b.productIds[0]);
+  return (p ? p.name + ' ' : '') + b.productIds.length + ' 件 $' + b.price;
+}
+// 把「2件$650」標籤填進商品卡與商品頁（組合價比商品晚載入，載好再填一次）
+function qtyDealTag(pid) { const d = qtyDealOf(pid); return d ? `${d.qty}件$${d.total}` : ''; }
+function qtyDealLine(pid) { const d = qtyDealOf(pid); return d ? `🎁 買 ${d.qty} 件只要 $${d.total}，加入購物車自動折` : ''; }
+function fillQtyDeals() {
+  document.querySelectorAll('[data-qty-tag]').forEach(el => { el.textContent = qtyDealTag(el.dataset.qtyTag); el.hidden = !el.textContent; });
+  document.querySelectorAll('[data-qty-line]').forEach(el => { el.textContent = qtyDealLine(el.dataset.qtyLine); el.hidden = !el.textContent; });
+}
+// 購物車提示：再加幾件就有組合價
+function qtyDealHints(list) {
+  const counts = {};
+  list.forEach(i => { if (i.productId) counts[i.productId] = (counts[i.productId] || 0) + (i.qty || 1); });
+  return Object.keys(counts).map(pid => {
+    const d = qtyDealOf(pid), p = allProducts.find(x => x.id === pid);
+    if (!d || !p || counts[pid] % d.qty === 0) return '';
+    const more = d.qty - counts[pid] % d.qty;
+    if (!hasAnyPreorder(p) && (p.stock || 0) < counts[pid] + more) return '';
+    return `${p.name} 再加 ${more} 件，${d.qty} 件只要 $${d.total}`;
+  }).filter(Boolean);
+}
+
 // 偵測購物車可套用的組合（跟 POS 的 detectBundlesInCart 邏輯一致）
 function detectShopBundles(cart) {
   if (!Array.isArray(SHOP_BUNDLES) || SHOP_BUNDLES.length === 0) return [];
@@ -4425,17 +4465,24 @@ function detectShopBundles(cart) {
     // ★ v2.9.21 排程判斷
     if (!isShopBundleActiveNow(b)) return;
     if (!Array.isArray(b.productIds) || b.productIds.length < 2) return;
-    const avail = b.productIds.map(pid => (counts[pid] || 0) - (used[pid] || 0));
-    const times = Math.min(...avail);
-    if (times <= 0) return;
-    const origTotal = b.productIds.reduce((s, pid) => {
-      const item = cart.find(i => i.productId === pid);
-      return s + (item?.price || 0);
-    }, 0);
-    const savings = Math.max(0, origTotal - b.price) * times;
+    if (isQtyDeal(b) && !qtyDealOf(b.productIds[0])) return;
+    // 每組需要的件數（同一款可重複，例：2 件同款 = [A, A]）
+    const need = {};
+    b.productIds.forEach(pid => { need[pid] = (need[pid] || 0) + 1; });
+    const pids = Object.keys(need);
+    const times = Math.min(...pids.map(pid => Math.floor(((counts[pid] || 0) - (used[pid] || 0)) / need[pid])));
+    if (!(times > 0)) return;
+    // 原價：照購物車實際單價逐件加總
+    let orig = 0;
+    pids.forEach(pid => {
+      const units = [];
+      cart.forEach(i => { if (i.productId === pid) for (let n = 0; n < (i.qty || 1); n++) units.push(i.price || 0); });
+      units.slice(used[pid] || 0, (used[pid] || 0) + need[pid] * times).forEach(v => { orig += v; });
+    });
+    const savings = Math.max(0, orig - b.price * times);
     if (savings <= 0) return;
     results.push({ bundle: b, times, savings });
-    b.productIds.forEach(pid => { used[pid] = (used[pid] || 0) + times; });
+    pids.forEach(pid => { used[pid] = (used[pid] || 0) + need[pid] * times; });
   });
   return results;
 }
@@ -4477,6 +4524,10 @@ function preorderPriceOf(p) { return Math.max(0, (p.price || 0) - preorderOffOf(
 function variantPrice(p, color, size) { return isPreorderVariant(p, color, size) ? preorderPriceOf(p) : (p.price || 0); }
 // 價格顯示：整件預購 → 劃線原價＋預購價；部分顏色/尺寸預購 → 原價＋小字提示
 function priceHtml(p, cls) {
+  const tag = qtyDealTag(p.id);
+  return priceHtmlBase(p, cls).replace(/<\/div>$/, `<span class="pre-off-tag" data-qty-tag="${escapeAttr(p.id)}"${tag ? '' : ' hidden'}>${tag}</span></div>`);
+}
+function priceHtmlBase(p, cls) {
   const orig = (p.price || 0).toLocaleString();
   if (p.preorder === true && preorderOffOf(p) > 0) {
     return `<div class="${cls}"><span style="font-size:.62em;text-decoration:line-through;opacity:.55;margin-right:6px;font-weight:500;">NT$${orig}</span><span class="currency">NT$</span>${preorderPriceOf(p).toLocaleString()}<span class="pre-off-tag">預購價</span></div>`;
@@ -5489,6 +5540,7 @@ function renderDetail() {
         ${p.cat ? `<div class="detail-cat">${escapeHtml(p.cat)}</div>` : ''}
         <h1 class="detail-name">${escapeHtml(p.name || '')}${isPreorder ? `<span style="margin-left:8px;vertical-align:middle;display:inline-block;">${preorderBadge({ size: 'md' })}</span>` : ''}</h1>
         ${priceHtml(p, 'detail-price')}
+        <div data-qty-line="${escapeAttr(p.id)}"${qtyDealOf(p.id) ? '' : ' hidden'} style="margin:-4px 0 12px;font-size:13px;color:#9A6A3E;font-weight:600;">${qtyDealLine(p.id)}</div>
         ${isClipPairProduct(p) && CLIP_PAIR_PRICES[p.price] ? `<div style="margin:-4px 0 12px;font-size:12px;color:#9A6A3E;">🎀 任選 2 卡 $${CLIP_PAIR_PRICES[p.price]}，不同系列可以混搭（同價位才算）</div>` : ''}
 
         ${p.link ? `
@@ -6109,9 +6161,15 @@ function renderCart() {
   const bundleHtml = bundleHits.length === 0 ? '' : `
     <div style="margin:0 0 10px;padding:10px 12px;background:linear-gradient(135deg,#fff3e0,#ffe0b2);border:1px solid #D49768;border-radius:10px;">
       <div style="font-size:13px;font-weight:700;color:#8B6F47;margin-bottom:4px;">🎁 已套用組合價 省 NT$${bundleDisc.toLocaleString()}</div>
-      ${bundleHits.map(h => `<div style="font-size:11px;color:var(--wood,#8B6F47);">· ${escapeHtml(h.bundle.name)}${h.times > 1 ? ' ×' + h.times : ''}</div>`).join('')}
+      ${bundleHits.map(h => `<div style="font-size:11px;color:var(--wood,#8B6F47);">· ${escapeHtml(bundleLabel(h.bundle))}${h.times > 1 ? ' ×' + h.times : ''}</div>`).join('')}
     </div>
   `;
+
+  const qtyHints = qtyDealHints(cart);
+  const qtyHintHtml = qtyHints.length === 0 ? '' : `
+    <div style="margin:0 0 10px;padding:10px 12px;background:linear-gradient(135deg,#F5EBDD,#F2D5B5);border:1px solid var(--border-strong);border-radius:10px;font-size:13px;color:#6E5536;">
+      ${qtyHints.map(t => `<div>🎁 ${escapeHtml(t)}</div>`).join('')}
+    </div>`;
 
   // ★ M4 免運進度條（用含組合折扣後的金額判斷門檻）
   const subtotal = getCartTotal();
@@ -6148,7 +6206,7 @@ function renderCart() {
     </div>`;
   }
 
-  body.innerHTML = bundleHtml + pairHtml + clipHtml + freeShipHtml + cart.map(item => `
+  body.innerHTML = bundleHtml + qtyHintHtml + pairHtml + clipHtml + freeShipHtml + cart.map(item => `
     <div class="cart-item">
       <div class="cart-item-img">
         ${item.image
@@ -6392,10 +6450,12 @@ function updateCheckoutTotals() {
     : (fee === 0 ? `免費` : `NT$${fee.toLocaleString()}`);
   const pairOff = getPairPromo(cart).discount;
   const clipOff = getClipPromo(cart).discount;
+  const bundleOff = detectShopBundles(cart).reduce((s, h) => s + h.savings, 0);
   document.getElementById('summaryTotals').innerHTML = `
+    ${bundleOff > 0 ? `<div class="summary-total-row"><span>🎁 組合價</span><span>−NT$${bundleOff.toLocaleString()}</span></div>` : ''}
     ${pairOff > 0 ? `<div class="summary-total-row"><span>🎉 ${PROMO_PAIR.label}</span><span>−NT$${pairOff.toLocaleString()}</span></div>` : ''}
     ${clipOff > 0 ? `<div class="summary-total-row"><span>🎀 髮夾任選 2 卡</span><span>−NT$${clipOff.toLocaleString()}</span></div>` : ''}
-    <div class="summary-total-row"><span>商品小計${(pairOff > 0 || clipOff > 0) ? '（已折扣）' : ''}</span><span>NT$${subtotal.toLocaleString()}</span></div>
+    <div class="summary-total-row"><span>商品小計${(bundleOff > 0 || pairOff > 0 || clipOff > 0) ? '（已折扣）' : ''}</span><span>NT$${subtotal.toLocaleString()}</span></div>
     <div class="summary-total-row"><span>運費</span><span>${feeHtml}</span></div>
     <div class="summary-total-row grand"><span>總計</span><span class="amount">NT$${total.toLocaleString()}</span></div>
   `;
@@ -6459,7 +6519,7 @@ async function submitOrder() {
     itemCount: getCartCount(),
     subtotal, total,
     // ★ 雙11：把折扣寫進備註，POS 看訂單時知道為什麼金額比較少
-    note: (() => { const pd = getPairPromo(cart).discount; const tag = pd > 0 ? `【${PROMO_PAIR.label} −$${pd}】` : ''; const cd = getClipPromo(cart).discount; const ctag = cd > 0 ? `【髮夾任選2卡 −$${cd}】` : ''; return [tag, ctag, note].filter(Boolean).join(' '); })(),
+    note: (() => { const pd = getPairPromo(cart).discount; const tag = pd > 0 ? `【${PROMO_PAIR.label} −$${pd}】` : ''; const cd = getClipPromo(cart).discount; const ctag = cd > 0 ? `【髮夾任選2卡 −$${cd}】` : ''; const btag = detectShopBundles(cart).map(h => `【組合價 ${bundleLabel(h.bundle)}${h.times > 1 ? ' ×' + h.times : ''} −$${h.savings}】`).join(''); return [btag, tag, ctag, note].filter(Boolean).join(' '); })(),
   };
 
   showLoading('送出訂單中...');
@@ -6629,7 +6689,16 @@ function applyOrderSwap(o) {
   const diff = (newSubtotal - origSubtotal) + addedSubtotal;
   const origShipping = o.shippingFee || 0;
   const effShipping = waiveShipping ? 0 : origShipping;
-  const effSubtotal = (hasSwap ? newSubtotal : (o.subtotal || origSubtotal)) + addedSubtotal;
+  let promoOff = 0;
+  if (hasSwap && Number(o.subtotal) > 0) {
+    promoOff = Math.max(0, origSubtotal - Number(o.subtotal));
+    const dealOff = Math.min(promoOff, [...String(o.note || '').matchAll(/【組合價 .*?−\$(\d+)】/g)].reduce((s, m) => s + Number(m[1]), 0));
+    if (dealOff > 0) {
+      const now = effItems.map((it, idx) => ({ ...it, productId: (swapMap[String(idx)] || swapMap[idx] || {}).productId || it.productId }));
+      promoOff += Math.min(dealOff, detectShopBundles(now).reduce((s, h) => s + h.savings, 0)) - dealOff;
+    }
+  }
+  const effSubtotal = (hasSwap ? Math.max(0, newSubtotal - promoOff) : (o.subtotal || origSubtotal)) + addedSubtotal;
   const effTotal = effSubtotal + effShipping;
   return {
     hasSwap, swapMap, effItems, origSubtotal, newSubtotal, diff,
