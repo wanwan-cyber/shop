@@ -3463,6 +3463,33 @@ body.halloween-mode .product-card:active {
 @media (prefers-reduced-motion: reduce) {
   #xmasSnow { display: none; }
 }
+
+/* ===== 🥂 跨年裝飾（html 有 .ny 才生效；日期與開關見頁尾 NY 設定） ===== */
+.ny .brand-name { position: relative; }
+.ny .brand-name::after {
+  content: ""; position: absolute; left: -8px; top: -15px; width: 18px; height: 22px;
+  transform: rotate(-20deg); pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 44'%3E%3Cpath d='M4 40 L18 6 L32 40 Z' fill='%23D9B45A'/%3E%3Cpath d='M9.5 27 L26.5 27 M7 33.5 L29 33.5 M12.5 20 L23.5 20' stroke='%23FFFDFA' stroke-width='2.4'/%3E%3Cpath d='M2 40 Q18 45 34 40' stroke='%23C98B7A' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='18' cy='5' r='4.5' fill='%23C98B7A'/%3E%3C/svg%3E") no-repeat center/contain;
+}
+.ny-bunting { position: absolute; left: 0; right: 0; bottom: -20px; height: 22px; pointer-events: none; z-index: 1; }
+.ny-bunting svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 1px 1.5px rgba(139, 111, 71, .22)); }
+.ny-row { display: flex; justify-content: flex-end; align-items: flex-end; gap: 4px; height: 84px; margin: 6px 4px -22px 0; pointer-events: none; }
+.ny-greeting { margin-right: auto; align-self: flex-start; padding: 10px 0 0 2px; line-height: 1.1; font-family: Georgia, "Times New Roman", serif; }
+.ny-greeting .big { display: block; font-size: 26px; font-style: italic; color: var(--wood); letter-spacing: .5px; }
+.ny-greeting .big em { font-style: italic; color: #B8913A; }
+.ny-greeting .small { display: block; margin-top: 6px; font-size: 11px; letter-spacing: 2px; color: #A68968; font-family: -apple-system, "PingFang TC", sans-serif; }
+.ny-greeting .small::before { content: "✦ "; color: #D9B45A; }
+.ny-greeting .small b { color: #8B6F47; font-variant-numeric: tabular-nums; font-weight: 700; }
+.ny-greeting .big, .ny-greeting .small { white-space: nowrap; }
+@media (max-width: 420px) { .ny-greeting .big { font-size: 20px; } .ny-greeting .small { font-size: 10px; letter-spacing: .8px; } .ny-row .year { font-size: 16px; } .ny-row { height: 74px; } }
+.ny-row .cheers { height: 100%; aspect-ratio: 120 / 110; }
+.ny-row .year { align-self: center; margin: 0 2px 6px 0; font: italic 700 22px/1 Georgia, serif; color: #D9B45A; letter-spacing: 1px; text-shadow: 0 1px 0 #FFFDFA, 0 2px 4px rgba(166,137,104,.35); }
+.ny-row svg, #nyCheers svg { display: block; width: 100%; height: 100%; }
+@media (min-width: 1400px) { .ny-row .cheers, .ny-row .year { display: none; } }
+@media (max-width: 1399px) { #nyCheers { display: none; } }
+#nyCheers { position: fixed; left: -10px; bottom: 6px; height: min(48vh, 400px); aspect-ratio: 120 / 110; pointer-events: none; z-index: -1; opacity: .28; }
+#nyConfetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 95; }
+@media (prefers-reduced-motion: reduce) { #nyConfetti { display: none; } }
 </style>
 <!-- 店家資料：給 Google / AI 讀的結構化標記 -->
 <script type="application/ld+json">
@@ -8860,11 +8887,12 @@ function initBodyCheck() {
      ・網址加 ?xmas=1 可強制預覽、?xmas=0 可強制關閉 -->
 <script>
 (function () {
-  var XMAS_START = '11-19', XMAS_END = '12-31';
+  var XMAS_START = '11-19', XMAS_END = '12-25';
   var q = new URLSearchParams(location.search).get('xmas');
   var d = new Date();
   var md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   var on = q === '1' ? true : q === '0' ? false : (md >= XMAS_START && md <= XMAS_END);
+  if (q === null && new URLSearchParams(location.search).get('ny') === '1') on = false; // 預覽跨年時不要疊聖誕
   if (!on) return;
   document.documentElement.classList.add('xmas');
 
@@ -8994,6 +9022,151 @@ function initBodyCheck() {
       ctx.shadowColor = 'rgba(166,137,104,.45)'; ctx.shadowBlur = 2.5;
       ctx.fill();
     }
+    raf = requestAnimationFrame(tick);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  document.addEventListener('visibilitychange', function () {
+    cancelAnimationFrame(raf); last = 0;
+    if (!document.hidden) raf = requestAnimationFrame(tick);
+  });
+  raf = requestAnimationFrame(tick);
+})();
+</script>
+<!-- 🥂 跨年裝飾：金色彩帶 + Header 兩端三角旗 + 派對帽 + 跨年倒數 + 乾杯香檳
+     ・NY_START ~ NY_END（跨年度：12/26 ~ 1/4）自動開啟，過了自動消失
+     ・網址加 ?ny=1 可強制預覽、?ny=0 可強制關閉 -->
+<script>
+(function () {
+  var NY_START = '12-26', NY_END = '01-04';
+  var q = new URLSearchParams(location.search).get('ny');
+  var d = new Date();
+  var md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  var on = q === '1' ? true : q === '0' ? false : (md >= NY_START || md <= NY_END);
+  if (!on) return;
+  document.documentElement.classList.add('ny');
+  var GOLD = '#D9B45A', CHAMP = '#EAD7A8', ROSE = '#C98B7A', WOOD = '#8B6F47', CREAM = '#FFFDFA';
+
+  // ── Header 左右兩端：一串小三角旗 ──
+  var header = document.querySelector('.site-header');
+  if (header) {
+    var wrap = document.createElement('div');
+    wrap.className = 'ny-bunting';
+    wrap.setAttribute('aria-hidden', 'true');
+    header.appendChild(wrap);
+    var COLORS = [GOLD, CREAM, ROSE, CHAMP, WOOD];
+    var flags = function (span, mirror, w, k0) {
+      var X = function (x) { return mirror ? w - x : x; };
+      var sag = 7, out = '<path d="M' + X(0) + ' 1 Q' + X(span / 2) + ' ' + (1 + sag * 2) + ' ' + X(span) + ' 1" fill="none" stroke="' + WOOD + '" stroke-width=".9" opacity=".7"/>';
+      var n = Math.max(3, Math.floor(span / 21));
+      for (var i = 0; i < n; i++) {
+        var t = (i + 0.5) / n, x = span * t, y = 1 + 2 * sag * 2 * t * (1 - t);
+        var c = COLORS[(i + k0) % COLORS.length], hw = 6, h = 11 - Math.abs(t - .5) * 3;
+        out += '<path d="M' + (X(x) - hw).toFixed(1) + ' ' + y.toFixed(1) + ' L' + (X(x) + hw).toFixed(1) + ' ' + y.toFixed(1) + ' L' + X(x).toFixed(1) + ' ' + (y + h).toFixed(1) + ' Z" fill="' + c + '"' + (c === CREAM ? ' stroke="#E6DACB" stroke-width=".8"' : '') + '/>';
+      }
+      return out;
+    };
+    var draw = function () {
+      var w = header.clientWidth, span = Math.min(280, Math.max(110, w * 0.26));
+      wrap.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' 22" preserveAspectRatio="none">' + flags(span, false, w, 0) + flags(span, true, w, 2) + '</svg>';
+    };
+    draw();
+    var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(draw, 150); });
+  }
+
+  // ── 乾杯的兩杯香檳 ──
+  var flute = function (x, rot) {
+    return '<g transform="rotate(' + rot + ' ' + (x + 10) + ' 94)">' +
+      '<path d="M' + (x + 1.5) + ' 26 L' + (x + 18.5) + ' 26 L' + (x + 16.5) + ' 52 Q' + (x + 10) + ' 61 ' + (x + 3.5) + ' 52 Z" fill="' + GOLD + '" opacity=".85"/>' +
+      '<circle cx="' + (x + 7) + '" cy="44" r="1.3" fill="' + CREAM + '"/><circle cx="' + (x + 12) + '" cy="36" r="1" fill="' + CREAM + '"/><circle cx="' + (x + 9) + '" cy="30" r=".8" fill="' + CREAM + '"/>' +
+      '<path d="M' + x + ' 10 L' + (x + 20) + ' 10 L' + (x + 16.5) + ' 52 Q' + (x + 10) + ' 61 ' + (x + 3.5) + ' 52 Z" fill="rgba(255,253,250,.35)" stroke="' + WOOD + '" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<path d="M' + (x + 10) + ' 58 L' + (x + 10) + ' 92" stroke="' + WOOD + '" stroke-width="1.8"/>' +
+      '<ellipse cx="' + (x + 10) + '" cy="93" rx="10" ry="2.8" fill="' + WOOD + '"/>' +
+    '</g>';
+  };
+  var star = function (cx, cy, r, c) {
+    return '<path d="M' + cx + ' ' + (cy - r) + ' Q' + cx + ' ' + cy + ' ' + (cx + r) + ' ' + cy + ' Q' + cx + ' ' + cy + ' ' + cx + ' ' + (cy + r) + ' Q' + cx + ' ' + cy + ' ' + (cx - r) + ' ' + cy + ' Q' + cx + ' ' + cy + ' ' + cx + ' ' + (cy - r) + 'Z" fill="' + c + '"/>';
+  };
+  var CHEERS = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 110">' +
+    flute(34, -16) + flute(66, 16) +
+    star(60, 10, 9, GOLD) + star(44, 4, 4, ROSE) + star(78, 5, 4.5, CHAMP) +
+    '<path d="M50 14 L46 10 M70 14 L74 10 M60 22 L60 26" stroke="' + GOLD + '" stroke-width="1.6" stroke-linecap="round"/>' +
+  '</svg>';
+  var big = document.createElement('div');
+  big.id = 'nyCheers';
+  big.setAttribute('aria-hidden', 'true');
+  big.innerHTML = CHEERS;
+  document.body.appendChild(big);
+
+  // ── 商品列表上方：Happy New Year ＋ 跨年倒數 ＋ 香檳 ──
+  var nextYear = d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear();
+  var target = new Date(nextYear, 0, 1, 0, 0, 0).getTime();
+  var count = document.getElementById('resultCount');
+  if (count) {
+    var row = document.createElement('div');
+    row.className = 'ny-row';
+    row.setAttribute('aria-hidden', 'true');
+    row.innerHTML = '<div class="ny-greeting"><span class="big"><em>Happy</em> New Year</span><span class="small" id="nyCount"></span></div>' +
+      '<div class="year">' + nextYear + '</div><div class="cheers">' + CHEERS + '</div>';
+    count.parentNode.insertBefore(row, count);
+    var box = document.getElementById('nyCount');
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    var tickCount = function () {
+      var left = target - Date.now();
+      if (left <= 0) { box.innerHTML = 'HELLO ' + nextYear + '・新年快樂'; return; }
+      var dd = Math.floor(left / 86400000), h = Math.floor(left % 86400000 / 3600000),
+          m = Math.floor(left % 3600000 / 60000), s = Math.floor(left % 60000 / 1000);
+      box.innerHTML = '跨年倒數 ' + (dd ? '<b>' + dd + '</b> 天 ' : '') + '<b>' + pad(h) + ':' + pad(m) + ':' + pad(s) + '</b>';
+      setTimeout(tickCount, 1000);
+    };
+    tickCount();
+  }
+
+  // ── 金色彩帶紙片慢慢飄落（不擋點擊；減少動態偏好時不顯示） ──
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var cv = document.createElement('canvas');
+  cv.id = 'nyConfetti';
+  cv.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(cv);
+  var ctx = cv.getContext('2d'), bits = [], W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var PAL = [GOLD, GOLD, CHAMP, ROSE, '#E8C77A'];
+  function make(anyY) {
+    var star = Math.random() < 0.18;
+    return { x: Math.random() * W, y: anyY ? Math.random() * H : -8, star: star,
+             w: star ? 2.6 + Math.random() * 1.6 : 3 + Math.random() * 3, h: 1.6 + Math.random() * 1.6,
+             s: 0.35 + Math.random() * 0.7, a: Math.random() * 6.28, r: Math.random() * 6.28,
+             vr: (Math.random() - 0.5) * 0.08, c: PAL[Math.floor(Math.random() * PAL.length)], o: 0.55 + Math.random() * 0.4 };
+  }
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var t = Math.min(38, Math.round(W * H / 26000));
+    while (bits.length < t) bits.push(make(true));
+    bits.length = t;
+  }
+  var raf = 0, last = 0;
+  function tick(t) {
+    var dt = Math.min(50, t - (last || t)) / 16.7; last = t;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    for (var i = 0; i < bits.length; i++) {
+      var b = bits[i];
+      b.a += 0.012 * dt; b.r += b.vr * dt; b.y += b.s * dt; b.x += Math.sin(b.a) * 0.4 * dt;
+      if (b.y > H + 8) { bits[i] = make(false); continue; }
+      ctx.setTransform(dpr, 0, 0, dpr, b.x * dpr, b.y * dpr);
+      ctx.rotate(b.r);
+      ctx.globalAlpha = b.o; ctx.fillStyle = b.c;
+      if (b.star) {
+        var r = b.w * (0.75 + 0.25 * Math.sin(b.a * 3)); // 一閃一閃
+        ctx.beginPath(); ctx.moveTo(0, -r); ctx.quadraticCurveTo(0, 0, r, 0); ctx.quadraticCurveTo(0, 0, 0, r);
+        ctx.quadraticCurveTo(0, 0, -r, 0); ctx.quadraticCurveTo(0, 0, 0, -r); ctx.fill();
+      } else {
+        ctx.scale(1, Math.cos(b.a * 2)); // 翻面的感覺
+        ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h);
+      }
+    }
+    ctx.globalAlpha = 1;
     raf = requestAnimationFrame(tick);
   }
   resize();
