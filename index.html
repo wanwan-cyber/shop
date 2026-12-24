@@ -3805,6 +3805,10 @@ const SEASON_WINTER = ['針織', '毛呢', '羊羔', '鋪棉', '絨', '毛領', 
 const SEASON_WEAK_SUMMER = ['背心', 'Tee', 'TEE', 'Ｔ', '大T', '一字', '平口', '露肩', '紗', '棉麻', '荷葉'];
 // 🍂 老闆 2026-11-26 親自勾選的季節（POS 標籤 > 這份清單 > 名稱自動判斷）
 const SEASON_OVERRIDES = {};
+// ❄️ 2026-12-24 冬季：官網先隱藏春夏商品（POS 資料不動）。明年春天改成 false 就全部回來
+const HIDE_SUMMER = true;
+const SUMMER_KEEP = ['id1797404567482beyi', 'id1797845716961ri61']; // 老闆指定冬天照賣：蕾絲可頌大學Ｔ、橫紋蕾絲大T
+function shelfFilter(list) { return HIDE_SUMMER && Array.isArray(list) ? list.filter(p => SUMMER_KEEP.includes(p.id) || productSeason(p) !== 'summer') : list; }
 ["id17835013586951apw", "id1788676238392hu34", "id17909126284515irq", "id1791972249363e0ob", "id1791974668701k07d", "id17931036109114od9", "id1793175862646t48m", "id1793175991891hm1n", "id1793176184635g0td", "id1793942642437wta6", "id17954245014826fzt", "id1795672476635r1ky", "id1782206604808kp8u", "id1788680464978b7j5", "id1789708736548kuln", "id17909120422974nsr", "id1791966101358yuf1", "id1792125372639vjpe", "id1792651343796zdd9", "id179310361091138er", "id17931757338447p51", "id1793176184635w9ww", "id1793176184635odvq", "id1794822107763mux7", "id1782186076208lbym", "id1788671514755megp", "id1789042784229o8x9", "id17909126284517suj", "id1790912628451ymxz", "id17931036109119d3v", "id179317573384465pj", "id179317586264644u6", "id1782190551795a05i", "id1790912042297nnfv", "id1790912628451pfzt", "id17886761882814w2s"].forEach(id => SEASON_OVERRIDES[id] = 'winter');
 ["id17822064528785p0z", "id17822071749580ech", "id178220729303770au", "id17822073755758svr", "id178220744762146dg", "id1782207507036ipf1", "id1782207776248kt6v", "id1782207843878bpkp", "id17822079271378kaq", "id1783488846735b435", "id1783494401493tz8c", "id1783494750858j9eu", "id1783501358694t02e", "id1786879978734oubf", "id1788676907366bbyl", "id1789709329749954b", "id1789709439866q73k", "id179091262845147nt", "id17821812471098v4h", "id1782182473209e180", "id1782182668810e7ju", "id1782184806699bu48", "id17822069967060yu1", "id178218292712213f5", "id1782186459591rqx7", "id1782187887652m3fh", "id1782188078739o89h", "id1782204143959cn80", "id17834981613743sj0", "id17822022330051kvq"].forEach(id => SEASON_OVERRIDES[id] = 'summer');
 ["id1793175733844kz80", "id1785318889240qp6s", "id1791975179387fhvt", "id1782201316600afm8", "id1782201700495731r", "id1782201985429fqcx", "id1787206389451xyxx", "id17822005431778w1j", "id17822026157170j9e", "id1782202929882ooyk", "id1782203306403bgfo", "id17834999268602861", "id1793103610911iq1o", "id1782203724923bmlk", "id17822052136788s9r", "id1782205524953o1bw", "id17834973438112xdu", "id17835006390129708", "id1788680785138apo1", "id17897090628091f53", "id1789710438957x007", "id17898947307034kn0", "id1790912042297ctci", "id1790912042297ujuw", "id17931757338448vky", "id1793175991891zmn3", "id1786518238071kmfm", "id1786870915479w8vp", "id1786870990962q2ur", "id1788677553108nbot", "id1788679420587b8f9", "id1788679833996pau4", "id1789718769316q77p", "id17913577957749yad", "id17913580544114lf6", "id1791958093310l4tj", "id1791961601634qol7", "id1793096212401x0rp", "id1793174997205qwo1"].forEach(id => SEASON_OVERRIDES[id] = 'all');
@@ -3829,6 +3833,7 @@ function visibleTags(tags) { return Array.isArray(tags) ? tags.filter(t => !SEAS
 function renderSeasonBar() {
   const bar = document.getElementById('seasonBar');
   if (!bar) return;
+  if (HIDE_SUMMER) { bar.innerHTML = ''; bar.style.display = 'none'; return; } // 只剩秋冬＋四季，季節切換用不到
   const opts = [['全部', '全部'], ['秋冬', '<svg class="season-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#D49768" d="M9 3.5 12 7l3-3.5 4 2 1.5 8.5-2.5.5-.5-4 .5 11H6l.5-11-.5 4-2.5-.5L5 5.5z"/><path d="M9 3.5 10.4 9 12 7l1.6 2L15 3.5M12 7v14.5M6.3 13.6h11.4"/><circle cx="13.6" cy="11.3" r=".45"/><circle cx="13.6" cy="16.3" r=".45"/></svg>秋冬'], ['春夏', '<svg class="season-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#CFE0EC" d="M8.8 4.5h6.4l5.3 2.6-1.6 4.1-2.5-.9v10.2H7.6V10.3l-2.5.9-1.6-4.1z"/><path d="M8.8 4.5c.8 1.4 1.9 2 3.2 2s2.4-.6 3.2-2"/></svg>春夏']];
   bar.innerHTML = `<div class="season-seg" role="tablist">${opts.map(([v, l]) =>
     `<button class="season-btn ${v === currentSeason ? 'active' : ''}" data-season="${v}" role="tab" aria-selected="${v === currentSeason}" onclick="setSeason('${v}')">${l}</button>`).join('')}</div>`;
@@ -4219,7 +4224,7 @@ async function loadProducts() {
     const c = JSON.parse(localStorage.getItem(PRODUCTS_CACHE_KEY) || 'null');
     if (c && Array.isArray(c.products) && c.products.length && Date.now() - c.savedAt < PRODUCTS_CACHE_MAX_AGE) {
       cachedJson = JSON.stringify(c.products);
-      allProducts = c.products;
+      allProducts = shelfFilter(c.products);
       window._productsLoadedOnce = true;
       render();
     }
@@ -4232,7 +4237,7 @@ async function loadProducts() {
       try { localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), products: data.products })); } catch (e) {}
       document.getElementById('demoBanner').style.display = 'none';
       if (freshJson === cachedJson) return; // 跟記住的一樣，不用重畫
-      allProducts = data.products;
+      allProducts = shelfFilter(data.products);
       window._productsLoadedOnce = true; // ★ v2.9.38
       render();
     } else {
