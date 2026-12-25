@@ -9196,7 +9196,7 @@ function initBodyCheck() {
   function load(cb) {
     if (window.Store3D) { cb(); return; }
     if (loading) return; loading = true;
-    var s = document.createElement('script'); s.src = './store3d.js?v=12';
+    var s = document.createElement('script'); s.src = './store3d.js?v=13';
     s.onload = function () { loading = false; cb(); };
     s.onerror = function () { loading = false; s.remove(); location.hash = ''; toast('3D 店面載入失敗，請再試一次'); };
     document.head.appendChild(s);
