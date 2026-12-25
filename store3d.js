@@ -31,6 +31,7 @@
     '#store3d button:focus-visible{outline:2px solid #8B6F47;outline-offset:2px}' +
     '.s3-exit{position:absolute!important;left:14px;top:calc(14px + env(safe-area-inset-top,0px));height:44px;padding:0 16px!important;border-radius:22px;background:rgba(255,253,250,.94)!important;font-size:15px!important;box-shadow:0 2px 10px rgba(74,63,53,.16)}' +
     '.s3-wx{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top,0px));height:44px;padding:0 15px;border-radius:22px;background:rgba(255,253,250,.94);box-shadow:0 2px 10px rgba(74,63,53,.16);display:flex;flex-direction:column;justify-content:center;text-align:right;line-height:1.25}.s3-wx b{font-size:14px;font-weight:600}.s3-wx small{font-size:10px;color:#6B5D4F}' +
+    '.s3-count{margin:4px 0 10px;font-size:13px;color:#6B5D4F}' +
     '.s3-chips{position:absolute;left:0;right:0;bottom:0;padding:12px 14px calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;transition:transform .3s,opacity .3s}' +
     '.s3-chips::-webkit-scrollbar{display:none}' +
     '.s3-chips button{flex:0 0 auto;height:44px;padding:0 17px;border-radius:22px;background:rgba(255,253,250,.94);font-size:15px;box-shadow:0 2px 10px rgba(74,63,53,.16)}' +
@@ -295,14 +296,19 @@
   function hang(items, a, b, y, out, tilt, zone, max, pair) {
     var n = items.length; if (!n) return; var A = 0.56, nn = [out[0] * Math.cos(A) + tilt[0] * Math.sin(A), 0, out[2] * Math.cos(A) + tilt[2] * Math.sin(A)];
     var len = Math.hypot(b[0] - a[0], b[1] - a[1]), sp = Math.min(0.42, (len - 0.3) / Math.max(1, (max || n) - 1)), st = (len - sp * ((max || n) - 1)) / 2;
-    items.forEach(function (p, i) { var t = (st + sp * i) / len; addCard(p, [a[0] + (b[0] - a[0]) * t, y - 0.362, a[1] + (b[1] - a[1]) * t], nn, out, 0.24, 0.384, false, zone); cards[cards.length - 1].pair = i < (pair || 0); });
+var ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len, rv = ux * out[2] - uz * out[0] < 0; // rv：從客人看過去是由右往左排
+    var R = { a: rv ? b : a, d: rv ? [-ux, 0, -uz] : [ux, 0, uz], o: out, len: len, x: [], cards: [], open: 0, P: 0, T: 0, hold: false }; R.base = R.d[0] * tilt[0] + R.d[2] * tilt[2] > 0 ? A : -A; runs.push(R);
+    for (var j = 0; j < n; j++) { // 依客人看到的左到右排，往左滑就是翻到右邊那件
+      var i = rv ? n - 1 - j : j, t = (st + sp * i) / len; addCard(items[i], [a[0] + (b[0] - a[0]) * t, y - 0.362, a[1] + (b[1] - a[1]) * t], nn, out, 0.24, 0.384, false, zone);
+      var c = cards[cards.length - 1]; c.pair = i < (pair || 0); c.run = R; c.k = j; c.sw = 0; c.lv = 0; R.cards.push(c); R.x.push(rv ? len - (st + sp * i) : st + sp * i);
+    }
   }
 
   function build() {
     var ps = onShelf(), s = ps.map(function (p) { return p.id + p.price + p.images[0]; }).join() + document.documentElement.className + env.ev;
     if (s === sig) return ps.length; sig = s;
     cards.concat(signs).forEach(function (c) { if (c.tex && c.tex !== texHold) gl.deleteTexture(c.tex); });
-    V = []; cards = []; signs = []; shadows = []; zonesOut = []; queue = []; rects = []; glows = []; lamps = []; bulbs = [];
+    V = []; cards = []; signs = []; shadows = []; zonesOut = []; queue = []; rects = []; glows = []; lamps = []; bulbs = []; runs = [];
     var G = {}; ZONES.forEach(function (z) { G[z.key] = []; });
     ps.forEach(function (p) {
       var k = '套裝洋裝'; if (p.cat === '配件') k = '配件'; else if (p.preorder === true) k = '預購';
@@ -497,7 +503,7 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
     queue = cards.slice(); curZone = -1; dirty = true;
     return ps.length;
   }
-  var zoneMap = {}, glows = [], lamps = [], bulbs = [], rects = [], mirror = null;
+  var zoneMap = {}, glows = [], lamps = [], bulbs = [], runs = [], rects = [], mirror = null;
   function zone(key, at, dir) { zoneMap[key] = { key: key, at: at, yaw: Math.atan2(dir[0], -dir[1]) }; }
   function glass() { return makeTex(cv(64, 128, function (c) { var g = c.createLinearGradient(0, 0, 64, 128); g.addColorStop(0, '#F2F2EF'); g.addColorStop(0.45, '#CFD0CC'); g.addColorStop(0.55, '#ECECE8'); g.addColorStop(1, '#C3C0B9'); c.fillStyle = g; c.fillRect(0, 0, 64, 128); })); }
   function plantS(x, y, z, s) { lathe(x, z, [[0.09 * s, y], [0.13 * s, y + 0.2 * s], [0, y + 0.18 * s]], '#3F4340', 0, 10); for (var i = 0; i < 26; i++) leaf(x, y + 0.18 * s, z, i * 2.4, (0.1 + (i * 7 % 10) * 0.018) * s, (0.12 + (i * 3 % 10) * 0.04) * s, 0.03 * s, ['#6E8A5C', '#86A070', '#587349'][i % 3]); }
@@ -505,7 +511,16 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
   function addCard(p, c, n, out, hw, hh, table, zone) { cards.push({ p: p, c: c, n: n, out: out, hw: hw, hh: hh, table: table, zone: zone, tex: texHold, ph: Math.random() * 6.28, pull: 0 }); }
   // 選到的衣服會從架上拿出來、轉正面
   function pulled(c) { var o = c.table ? 0.3 : 0.42; return [c.c[0] + c.out[0] * o, c.c[1] + (c.table ? 0 : 0.02), c.c[2] + c.out[2] * o]; }
+  function ss(k) { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }
+  function railAt(R) { var p = Math.max(0, Math.min(R.x.length - 1, R.P)), i = Math.floor(p); return R.x[i] + ((R.x[i + 1] === undefined ? R.x[i] : R.x[i + 1]) - R.x[i]) * (p - i); }
+  // 翻衣架：選到的那件拉出來轉正面，左右兩邊的衣架往旁邊撥開；翻過去的會轉身掛回去
+  function poseRun(c) {
+    var R = c.run, o = ss(R.open), d = c.k - R.P, g = d < 0 ? -1 : 1, w = ss(Math.abs(d)), xj = R.x[c.k], xp = railAt(R), end = d > 0 ? R.len : 0, span = Math.max(0.05, Math.abs(end - xp));
+    var x = xj + g * w * Math.min(0.3, span * 0.75) * Math.min(1, Math.abs(end - xj) / span) * o, e = ss(1 - Math.abs(d) * 1.5) * o, th = R.base + (-g * w - R.base) * o, C = Math.cos(th), S = Math.sin(th), n = [R.o[0] * C + R.d[0] * S, 0, R.o[2] * C + R.d[2] * S];
+    c.pull = e; c.tx = x + th * 0.12; c.fn = n; c.at = [R.a[0] + R.d[0] * x + R.o[0] * 0.42 * e, c.c[1] + 0.02 * e, R.a[1] + R.d[2] * x + R.o[2] * 0.42 * e]; c.r = [n[2] * c.hw, 0, -n[0] * c.hw]; c.u = [0, c.hh, 0]; return c;
+  }
   function pose(c) {
+    if (c.run) return poseRun(c);
     if (c.pull <= 0) { c.r = [c.n[2] * c.hw, 0, -c.n[0] * c.hw]; c.u = [0, c.hh, 0]; c.at = c.c; c.fn = c.n; return c; }
     var k = c.pull, e = k * k * (3 - 2 * k), q = pulled(c), n = [c.n[0] + (c.out[0] - c.n[0]) * e, 0, c.n[2] + (c.out[2] - c.n[2]) * e], l = Math.hypot(n[0], n[2]);
     c.fn = n = [n[0] / l, 0, n[2] / l]; c.at = [0, 1, 2].map(function (i) { return c.c[i] + (q[i] - c.c[i]) * e; }); c.r = [n[2] * c.hw, 0, -n[0] * c.hw]; c.u = [0, c.hh, 0]; return c;
@@ -590,15 +605,16 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
     gl.bindTexture(gl.TEXTURE_2D, texShadow); shadows.forEach(function (s) { drawQuad(s, 0, 1); });
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthMask(true);
     signs.forEach(function (s) { if ((eye[0] - s.c[0]) * s.n[0] + (eye[2] - s.c[2]) * s.n[2] <= 0) return; gl.bindTexture(gl.TEXTURE_2D, s.tex); drawQuad(s, 0, s.c[2] > 0.05 ? Math.min(1.05, env.O[1] + env.night * 0.55) : 1); });
+    var dimOf = function (c) { return focus < 0 ? 1 : c.run ? 0.72 + 0.28 * c.pull : cards[focus] === c ? 1 : 0.72; };
     var far = function (c) { return Math.hypot(c.at[0] - eye[0], c.at[2] - eye[2]); };
     cards.slice().sort(function (a, b) { return far(b) - far(a); }).forEach(function (c) {
       var behind = (eye[0] - c.at[0]) * c.fn[0] + (eye[2] - c.at[2]) * c.fn[2] <= 0;
       if (behind) { // 繞到衣架後面：同一張照片轉過來，不會看到空白背板
         if (c.table || (c.pair && !c.pull)) return; gl.bindTexture(gl.TEXTURE_2D, c.tex);
-        drawQuad({ c: c.at, r: [-c.r[0], 0, -c.r[2]], u: c.u }, 0, focus >= 0 && cards[focus] !== c ? 0.72 : 1); return;
+        drawQuad({ c: c.at, r: [-c.r[0], 0, -c.r[2]], u: c.u }, 0, dimOf(c)); return;
       }
       var near = Math.max(0, 1 - far(c) / 3.5); gl.bindTexture(gl.TEXTURE_2D, c.tex);
-      drawQuad(c, c.table || reduce || c.pull ? 0 : Math.sin(t / 420 + c.ph) * sway * near, focus >= 0 && cards[focus] !== c ? 0.72 : 1);
+      drawQuad(c, c.table || reduce ? 0 : (c.pull ? 0 : Math.sin(t / 420 + c.ph) * sway * near) + (c.sw || 0), dimOf(c));
     });
     // 燈的光暈
     gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.bindTexture(gl.TEXTURE_2D, texGlow);
@@ -678,8 +694,24 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
       if (kx) velYaw = kx * 0.0016; if (kz) velWalk = kz * 0.0024;
       if (!drag) { cam.yaw += velYaw * dt; walk(velWalk * dt); var f = Math.pow(0.994, dt); velYaw *= f; velWalk *= f; if (Math.abs(velYaw) < 1e-5) velYaw = 0; if (Math.abs(velWalk) < 1e-5) velWalk = 0; }
     }
-    cards.forEach(function (c, i) { var g = i === focus ? 1 : 0; if (c.pull !== g) { c.pull = reduce ? g : g ? Math.min(1, c.pull + dt / 520) : Math.max(0, c.pull - dt / 380); dirty = true; } });
-    var mv = Math.hypot(cam.x - ox, cam.z - oz);
+cards.forEach(function (c, i) { if (c.run) return; var g = i === focus ? 1 : 0; if (c.pull !== g) { c.pull = reduce ? g : g ? Math.min(1, c.pull + dt / 520) : Math.max(0, c.pull - dt / 380); dirty = true; } });
+    var fr = focus >= 0 && cards[focus].run;
+    runs.forEach(function (R) {
+      var g = R === fr ? 1 : 0; if (R.open !== g) { R.open = reduce ? g : g ? Math.min(1, R.open + dt / 520) : Math.max(0, R.open - dt / 420); dirty = true; }
+      if (R.P !== R.T) { R.P += (R.T - R.P) * (reduce ? 1 : 1 - Math.exp(-dt / (R.hold ? 32 : 105))); if (Math.abs(R.T - R.P) < 0.002) R.P = R.T; dirty = true; }
+      if (reduce) return;
+      R.cards.forEach(function (c) { // 衣襬慢半拍跟上，停下來再晃兩下
+        if (c.tx === undefined) return; if (c.lx === undefined) c.lx = c.tx; var q = c.tx - c.lx, h = dt / 1000;
+        if (!c.lv && Math.abs(q) < 0.0008) { c.sw = 0; return; }
+        c.lv += (q * 90 - c.lv * 4.2) * h; c.lx += c.lv * h; q = c.tx - c.lx; if (Math.abs(c.lv) < 0.004 && Math.abs(q) < 0.0008) { c.lv = 0; c.lx = c.tx; q = 0; }
+        c.sw = Math.max(-0.5, Math.min(0.5, -q * 2.4)); dirty = true;
+      });
+    });
+    if (fr && !glide) { // 鏡頭跟著翻到的位置走
+      var V = viewOf(cards[focus], railAt(fr)), kf = reduce ? 1 : 1 - Math.exp(-dt / 120), dy = Math.atan2(Math.sin(V.yaw - cam.yaw), Math.cos(V.yaw - cam.yaw));
+      if (Math.abs(V.x - cam.x) + Math.abs(V.y - cam.y) + Math.abs(V.z - cam.z) + Math.abs(dy) + Math.abs(cam.pitch) > 0.0015) { cam.x += (V.x - cam.x) * kf; cam.y += (V.y - cam.y) * kf; cam.z += (V.z - cam.z) * kf; cam.yaw += dy * kf; cam.pitch -= cam.pitch * kf; dirty = true; }
+    }
+    var mv = fr ? 0 : Math.hypot(cam.x - ox, cam.z - oz);
     sway = Math.min(0.16, sway * Math.pow(0.9985, dt) + mv * 0.09); if (sway < 0.002) sway = 0;
     if (mv || oy !== cam.yaw || glide || sway) dirty = true;
     // 看得到外面、而且外面有東西在動（雨、煙火、閃燈）才持續重畫，省電
@@ -704,24 +736,44 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
     glideTo({ x: z.at[0], y: EYE, z: z.at[1], yaw: z.yaw, pitch: -0.12 });
   }
   function setFocus(i) {
-    var c = cards[i]; if (!c) return; focus = i; hideHint(); root.classList.add('peek');
+    var c = cards[i]; if (!c) return; var was = focus >= 0 ? cards[focus].run : null, R = c.run, same = R && was === R; focus = i; hideHint(); root.classList.add('peek');
+    if (R) { if (!R.hold) R.T = c.k; if (!R.open) R.P = c.k; }
+    var zi = [], ae = document.activeElement, keep = ae && sheetEl.contains(ae) ? ae.dataset.a : ''; cards.forEach(function (q, j) { if (q.zone === c.zone) zi.push(j); });
     var p = c.p, pre = p.preorder || !(p.stock > 0);
     sheetEl.innerHTML = '<button class="s3-x" type="button" data-a="x" aria-label="關閉">✕</button><div class="s3-name">' + escapeHtml(p.name) + '</div>' +
-      '<div class="s3-meta">' + (typeof priceHtml === 'function' ? priceHtml(p, 's3-price') : '<div class="s3-price">$' + p.price + '</div>') + '<span>' + (pre ? '預購' : '現貨') + '・' + escapeHtml(p.cat || '') + '</span></div>' +
+      '<div class="s3-meta">' + (typeof priceHtml === 'function' ? priceHtml(p, 's3-price') : '<div class="s3-price">$' + p.price + '</div>') + '<span>' + (pre ? '預購' : '現貨') + '・' + escapeHtml(p.cat || '') + '</span></div><div class="s3-count">' + (zi.indexOf(i) + 1) + ' / ' + zi.length + (R ? '　左右滑，翻衣架' : '') + '</div>' +
       '<div class="s3-row"><button class="s3-nav" type="button" data-a="-1" aria-label="上一件">‹</button><button class="s3-go" type="button" data-a="go">看尺寸與顏色</button><button class="s3-nav" type="button" data-a="1" aria-label="下一件">›</button></div>';
-    if (!c.hi) { // 靠近看時換成清楚的圖
+    if (keep) { var kb = sheetEl.querySelector('[data-a="' + keep + '"]'); if (kb) kb.focus({ preventScroll: true }); }
+    clearTimeout(hiTimer); hiTimer = setTimeout(function () { sharpen(c); }, same ? 260 : 0);
+    if (!same) glideTo(viewOf(c, R ? R.x[c.k] : 0));
+  }
+  var hiTimer = 0;
+  function sharpen(c) {
+    var p = c.p; if (!c.hi) { // 靠近看時換成清楚的圖
       c.hi = 1; var im = new Image(), mine = sig; im.crossOrigin = 'anonymous';
       im.onload = function () { if (mine !== sig || gl.isContextLost()) return; var o = c.tex; c.tex = makeTex(cardCanvas(im, p, c.table, 2)); if (o !== texHold) gl.deleteTexture(o); dirty = true; };
       im.src = imgUrl(p);
     }
-    // 讓衣服落在面板上方的正中間
-    var hpx = canvas.clientHeight || 700, free = Math.max(0.45, 1 - sheetEl.offsetHeight / hpx), th = Math.tan(fovY / 2);
+  }
+  function viewOf(c, x) { // 讓衣服落在面板上方的正中間
+    var hpx = canvas.clientHeight || 700, free = Math.max(0.45, 1 - sheetEl.offsetHeight / hpx), th = Math.tan(fovY / 2), R = c.run;
     var dist = Math.max(c.hh / th / (free * 0.8), c.hw / (th * aspect) / 0.8, 0.55), full = 2 * dist * th;
-    var q = pulled(c);
-    glideTo({ x: q[0] + c.out[0] * dist, y: Math.max(0.25, q[1] - full * (1 - free) / 2 + 0.02), z: q[2] + c.out[2] * dist, yaw: Math.atan2(-c.out[0], c.out[2]), pitch: 0 });
+    var q = R ? [R.a[0] + R.d[0] * x + R.o[0] * 0.42, c.c[1] + 0.02, R.a[1] + R.d[2] * x + R.o[2] * 0.42] : pulled(c);
+    return { x: q[0] + c.out[0] * dist, y: Math.max(0.25, q[1] - full * (1 - free) / 2 + 0.02), z: q[2] + c.out[2] * dist, yaw: Math.atan2(-c.out[0], c.out[2]), pitch: 0 };
+  }
+  // 手指左右滑：一次可以連翻好幾件；T 是手指要翻到第幾件（可以是小數）
+  function flipTo(R, T) {
+    var n = R.cards.length - 1; R.T = T < 0 ? T * 0.35 : T > n ? n + (T - n) * 0.35 : T; dirty = true;
+    var c = R.cards[Math.max(0, Math.min(n, Math.round(R.T)))], i = cards.indexOf(c); if (i !== focus) { setFocus(i); if (navigator.vibrate && !reduce) try { navigator.vibrate(7); } catch (e) { } }
+  }
+  function flipEnd(g) {
+    var R = g.run, n = R.cards.length - 1, raw = g.p0 - (g.x - g.sx) / g.px, T = Math.round(Math.max(0, Math.min(n, raw + g.v * 130)));
+    R.hold = false; if (T === g.p0 && Math.abs(g.x - g.sx) > 28) T += g.x < g.sx ? 1 : -1;
+    if (T < 0 || T > n || (raw < -0.4 && g.p0 === 0) || (raw > n + 0.4 && g.p0 === n)) { R.T = Math.max(0, Math.min(n, T)); step(raw < 0 || T < 0 ? -1 : 1); return; } // 翻到底，換到另一排
+    R.T = T; setFocus(cards.indexOf(R.cards[T]));
   }
   function unfocus() {
-    if (focus < 0) return; focus = -1; root.classList.remove('peek');
+    if (focus < 0) return; clearTimeout(hiTimer); if (cards[focus].run) { var R = cards[focus].run; R.hold = false; R.T = cards[focus].k; } focus = -1; root.classList.remove('peek');
     var o = clampCam({ x: cam.x, z: cam.z }); glideTo({ x: o.x, y: EYE, z: o.z, pitch: -0.04 }, 500);
   }
   function step(d) {
@@ -757,36 +809,47 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
       glideTo({ x: HW + 1.75, y: EYE, z: -2.5, yaw: -Math.PI / 2 + 0.05, pitch: 0 }, 2300); if (glide) glide.next = goIn; return;
     }
     showHint(); glideTo({ x: 1.75, y: EYE, z: -1.4, yaw: -0.5, pitch: -0.07 }, 3400, { x: 1.75, z: -2.5 }); }
+  var hov = -1, wAcc = 0, wAt = 0, wStep = 0;
   function bindInput() {
     canvas.addEventListener('pointerdown', function (e) {
       if (drag) return; try { canvas.setPointerCapture(e.pointerId); } catch (_) { }
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: e.timeStamp, moved: false, axis: '' }; velYaw = velWalk = 0;
     });
     canvas.addEventListener('pointermove', function (e) {
+      if (!drag && e.pointerType === 'mouse' && basis && cam.x < HW && !reduce) { // 滑鼠掃過衣架，衣服會被撥動
+        var hi = pick(rayAt(e.clientX, e.clientY)); if (hi !== hov) { hov = hi; canvas.style.cursor = hi >= 0 ? 'pointer' : ''; var hc = cards[hi]; if (hc && hc.run && hi !== focus) [-1, 0, 1].forEach(function (o) { var q = hc.run.cards[hc.k + o]; if (q) q.lv = (q.lv || 0) + (e.movementX < 0 ? -1 : 1) * (o ? 0.25 : 0.6); }); }
+      }
       if (!drag || e.pointerId !== drag.id) return;
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y, dt = Math.max(1, e.timeStamp - drag.t);
       if (!drag.moved) {
         var ax = Math.abs(e.clientX - drag.sx), ay = Math.abs(e.clientY - drag.sy); if (ax + ay < 9) return;
         drag.moved = true; drag.axis = ax > ay ? 'x' : 'y'; drag.x = e.clientX; drag.y = e.clientY; drag.t = e.timeStamp; canvas.style.cursor = 'grabbing';
-        if (focus >= 0) { if (drag.axis === 'x') { step(e.clientX < drag.sx ? 1 : -1); } else unfocus(); drag.dead = true; }
+        if (focus >= 0) { var fc = cards[focus];
+          if (drag.axis === 'x' && fc.run) { glide = null; drag.run = fc.run; drag.run.hold = true; drag.p0 = fc.k; drag.v = 0; drag.sx = e.clientX; drag.px = Math.max(80, Math.min(170, canvas.clientWidth * 0.27)); return; }
+          if (drag.axis === 'x') step(e.clientX < drag.sx ? 1 : -1); else unfocus(); drag.dead = true; }
         if (cam.x > HW && !glide) { goIn(); drag.dead = true; }
         return;
       }
       drag.x = e.clientX; drag.y = e.clientY; drag.t = e.timeStamp; if (drag.dead) return;
+      if (drag.run) { drag.v = drag.v * 0.6 - dx / drag.px / dt * 0.4; flipTo(drag.run, drag.p0 - (e.clientX - drag.sx) / drag.px); return; }
       glide = null; hideHint(); if (cam.y !== EYE) cam.y = EYE;
       if (drag.axis === 'x') { var k = 2.4 / Math.max(360, Math.min(900, canvas.clientWidth)); cam.yaw -= dx * k; velYaw = velYaw * 0.6 - dx * k / dt * 0.4; }
       else { walk(-dy * 0.009); velWalk = velWalk * 0.6 - dy * 0.009 / dt * 0.4; }
       dirty = true;
     });
     var up = function (e) {
-      if (!drag || e.pointerId !== drag.id) return; var g = drag; drag = null; canvas.style.cursor = '';
+      if (!drag || e.pointerId !== drag.id) return; var g = drag; drag = null; canvas.style.cursor = ''; if (g.run) { if (e.timeStamp - g.t > 90) g.v = 0; if (focus >= 0 && cards[focus].run === g.run) flipEnd(g); else g.run.hold = false; return; }
       if (!g.moved && e.type === 'pointerup') tap(e.clientX, e.clientY);
       if (e.timeStamp - g.t > 90 || g.dead) velYaw = velWalk = 0;
       velYaw = Math.max(-0.003, Math.min(0.003, velYaw)); velWalk = Math.max(-0.004, Math.min(0.004, velWalk));
     };
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
     canvas.addEventListener('wheel', function (e) {
-      e.preventDefault(); if (cam.x > HW) { if (!glide) goIn(); return; } if (focus >= 0) return; glide = null; hideHint();
+      e.preventDefault(); if (cam.x > HW) { if (!glide) goIn(); return; }
+      if (focus >= 0) { // 滾輪也能翻，一格一件
+        var wd = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (e.timeStamp - wAt > 250) wAcc = 0; wAcc += wd; if (Math.abs(wAcc) > 50 && e.timeStamp - wStep > 170) { step(wAcc > 0 ? 1 : -1); wAcc = 0; wStep = e.timeStamp; } wAt = e.timeStamp; return;
+      }
+      glide = null; hideHint();
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { cam.yaw += e.deltaX * 0.002; dirty = true; } else walk(-e.deltaY * 0.004);
     }, { passive: false });
     window.addEventListener('keydown', function (e) {
@@ -800,7 +863,7 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
     window.addEventListener('blur', function () { keys = {}; });
     document.addEventListener('visibilitychange', function () { cancelAnimationFrame(raf); raf = 0; if (!document.hidden && active) start(); });
   }
-  function showHint() { hintEl.innerHTML = matchMedia('(pointer:coarse)').matches ? '左右滑：轉頭　上下滑：走動<br>點衣服：看細節' : '左右拖曳：轉頭　滾輪：走動<br>點衣服：看細節'; hintEl.style.opacity = 1; }
+  function showHint() { hintEl.innerHTML = matchMedia('(pointer:coarse)').matches ? '左右滑：轉頭　上下滑：走動<br>點衣服：翻衣架、看細節' : '左右拖曳：轉頭　滾輪：走動<br>點衣服：翻衣架、看細節'; hintEl.style.opacity = 1; }
   function hideHint() { hintEl.style.opacity = 0; }
 
   // ── 進出店 ─────────────────────────────────────────────────
@@ -824,6 +887,6 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
   function closeStore() { if (!active) return; active = false; clearInterval(envTimer); cancelAnimationFrame(raf); raf = 0; drag = null; keys = {}; velYaw = velWalk = 0; root.classList.remove('on'); document.body.style.overflow = ''; }
   function route() { if (location.hash.indexOf('#/product/') !== 0) window.Store3D.visiting = false; if (location.hash === '#/store') openStore(); else closeStore(); }
   window.addEventListener('hashchange', route);
-  window.Store3D = { route: route, visiting: false, _dbg: function () { return { cam: cam, L: L, n: cards.length, zones: zonesOut, focus: focus, queue: queue.length, loading: loading, setFocus: setFocus, goZone: goZone }; } };
+  window.Store3D = { route: route, visiting: false, _dbg: function () { return { cam: cam, L: L, n: cards.length, zones: zonesOut, focus: focus, runs: runs, cards: cards, queue: queue.length, loading: loading, setFocus: setFocus, goZone: goZone }; } };
   route();
 })();
