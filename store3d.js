@@ -162,7 +162,7 @@
     canvas.addEventListener('webglcontextrestored', function () { setupGL(); sig = ''; build(); if (active) start(); });
     return true;
   }
-  function setupGL() {
+  function setupGL() { texHalo = null;
     pMain = prog(VS, FS, ['aP', 'aN', 'aC']); pCard = prog(VQ, FQ, ['aQ']); pRain = prog(VQ, FR, ['aQ']);
     scene = { vao: gl.createVertexArray(), buf: gl.createBuffer(), n: 0, qv: gl.createVertexArray(), qb: gl.createBuffer() };
     gl.bindVertexArray(scene.qv); gl.bindBuffer(gl.ARRAY_BUFFER, scene.qb);
@@ -365,8 +365,10 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
     cloth(-HW + 0.04, -0.14, -HW + 0.52, -0.14, 0.02, H - 0.04, 5, 0.03, '#F4F1EA', 0, -1);
     cloth(HW - 0.62, -0.14, HW - 0.04, -0.14, 0.02, H - 0.04, 6, 0.03, '#F4F1EA', 0, -1);
     // 招牌（吊在窗前）
-    var sg = function () { return makeTex(cv(1024, 256, function (c) { c.fillStyle = '#6E7475'; rr(c, 6, 6, 1012, 244, 120); c.fill(); c.fillStyle = '#B9BEBE'; rr(c, 18, 18, 988, 220, 108); c.fill(); c.fillStyle = '#2E2F30'; c.font = '600 104px "Bookman Old Style",Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('WanWan Selected', 512, 134, 900); })); };
+    var sg = function () { return makeTex(cv(1024, 256, function (c) { c.fillStyle = '#A3A9AE'; rr(c, 6, 6, 1012, 244, 120); c.fill(); var g = c.createRadialGradient(512, 128, 40, 512, 128, 520); g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.7, '#FDFEFF'); g.addColorStop(1, '#F7F8F9'); c.fillStyle = g; rr(c, 18, 18, 988, 220, 108); c.fill(); c.fillStyle = '#2E2F30'; c.font = '600 104px "Bookman Old Style",Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('WanWan Selected', 512, 134, 900); })); };
     pic(sg(), [0.75, 2.22, -0.1], [0, 0, -1], 0.62, 0.155); pic(sg(), [0.75, 2.22, -0.07], [0, 0, 1], 0.62, 0.155);
+    // 燈箱亮著的光暈
+    halo = { c: [0.75, 2.22, -0.085], r: [1.045, 0, 0], u: [0, 0.58, 0], tex: texHalo || (texHalo = makeTex(cv(836, 464, function (c) { c.shadowOffsetX = 1000; c.fillStyle = '#000'; [[165, 'rgba(246,248,250,.85)'], [80, 'rgba(250,251,252,.9)'], [30, 'rgba(255,255,255,.95)']].forEach(function (q) { c.shadowBlur = q[0]; c.shadowColor = q[1]; rr(c, 170 - 1000, 170, 496, 124, 60); c.fill(); }); }))) };
     [0.35, 1.15].forEach(function (x) { tube([x, 2.36, -0.085], [x, H, -0.085], 0.004, '#8E9391'); });
 
     // 軌道燈：長條燈＋投射燈
@@ -747,7 +749,7 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
 
   // ── 小店員 ─────────────────────────────────────────────────
   // 跟著客人換位置、會揮手；點他可以請他挑衣服、看天氣推薦、帶去美甲區
-  var K = null, talking = false, lastPick = -1;
+  var halo = null, texHalo = null, K = null, talking = false, lastPick = -1;
   var SPOTS = [[1.62, -3.35], [0.95, -4.75], [0.95, -6.95], [0.2, -8.6], [-0.35, -9.75]]; // 站的位置：0 門口、2 店中、4 櫃檯前，其他是路過
   function makeClerk() {
     var out = [], parts = [], piv = {}, cur = null, xm = document.documentElement.classList.contains('xmas'), ny = document.documentElement.classList.contains('ny');
@@ -901,6 +903,7 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
     glows.forEach(function (g) { var x = eye[0] - g[0], y = eye[1] - g[1], z = eye[2] - g[2], d = Math.hypot(x, y, z), k = Math.min(0.16, d * 0.3) / d, s = g[3];
       drawQuad({ c: [g[0] + x * k, g[1] + y * k, g[2] + z * k], r: basis.r.map(function (v) { return v * s; }), u: basis.u.map(function (v) { return v * s; }) }, 0, focus >= 0 ? 0.3 : 0.72); });
     var spark = function (x0, y0, z0, s, tex, b) { gl.bindTexture(gl.TEXTURE_2D, tex); drawQuad({ c: [x0, y0, z0], r: basis.r.map(function (v) { return v * s; }), u: basis.u.map(function (v) { return v * s; }) }, 0, b); };
+    if (halo) { gl.bindTexture(gl.TEXTURE_2D, halo.tex); drawQuad(halo, 0, 0.95 + env.night * 0.15); }
     var twk = env.night * 0.7 + 0.3; bulbs.forEach(function (g, i) { spark(g[0], g[1], g[2], g[3], texBulb[g[4]], twk * (reduce ? 0.8 : 0.65 + 0.35 * Math.sin(t / 500 + i * 2.1))); });
     if (env.night > 0.3) lamps.forEach(function (g) { spark(g[0], g[1], g[2] - 0.1, g[3], texGlow, env.night * 0.8); });
     if (env.works && !reduce) for (var w = 0; w < 3; w++) { // 跨年煙火
