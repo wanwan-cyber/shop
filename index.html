@@ -3490,6 +3490,14 @@ body.halloween-mode .product-card:active {
 #nyCheers { position: fixed; left: -10px; bottom: 6px; height: min(48vh, 400px); aspect-ratio: 120 / 110; pointer-events: none; z-index: -1; opacity: .28; }
 #nyConfetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 95; }
 @media (prefers-reduced-motion: reduce) { #nyConfetti { display: none; } }
+
+/* 🛍️ 3D 逛店入口 */
+.store-door { display: flex; align-items: center; gap: 14px; width: 100%; margin: 0 0 16px; padding: 0 18px 0 0; min-height: 104px; border: 0; border-radius: 18px; overflow: hidden; background: #6E5535; color: #FFFDFA; font: inherit; text-align: left; cursor: pointer; box-shadow: var(--shadow); }
+.store-door svg { flex: 0 0 132px; width: 132px; height: 104px; display: block; }
+.store-door b { display: block; font-size: 18px; font-weight: 600; line-height: 1.4; }
+.store-door span span { display: block; margin-top: 3px; font-size: 14px; color: #F2E3CE; line-height: 1.5; }
+.store-door:active { transform: scale(.985); }
+.store-door:focus-visible { outline: 2px solid var(--wood); outline-offset: 3px; }
 </style>
 <!-- 店家資料：給 Google / AI 讀的結構化標記 -->
 <script type="application/ld+json">
@@ -3595,6 +3603,11 @@ body.halloween-mode .product-card:active {
 <!-- ===== MAIN ===== -->
 <main>
   <div class="page-list" id="pageList">
+    <!-- 🛍️ 3D 逛店入口 -->
+    <button class="store-door" type="button" onclick="goStore3D()">
+      <svg viewBox="0 0 132 104" aria-hidden="true"><path fill="#EBD9BF" d="M0 0h132v104H0z"/><path fill="#FBF4EA" d="M0 0h132L88 30H44z"/><path fill="#C9A67C" d="M0 104h132L88 70H44z"/><path fill="#DFC8A6" d="M44 30h44v40H44z"/><path fill="#A07C52" d="M57 42h18v28H57z"/><g stroke="#B08D4F" stroke-width="2"><path d="M2 25l38 14M130 25L92 39"/></g><path fill="#fff" d="M5 29l9 3v36l-9 5zM18 34l8 3v28l-8 4zM29 38l6 2v22l-6 3z"/><path fill="#D9B5A6" d="M127 29l-9 3v36l9 5z"/><path fill="#B9C0AE" d="M114 34l-8 3v28l8 4z"/><path fill="#8F7A63" d="M103 38l-6 2v22l6 3z"/><path stroke="#8B6F47" d="M66 0v14"/><path fill="#8B6F47" d="M58 21q8-14 16 0z"/><circle cx="66" cy="22" r="3" fill="#FFE9B8"/></svg>
+      <span><b>走進店裡逛逛</b><span>3D 店面，邊走邊看衣服</span></span>
+    </button>
     <!-- ★ 雙11 選物日（JS 依日期自動顯示） -->
     <section class="d11" id="d11Promo" hidden>
       <div class="d11-inner">
@@ -5532,9 +5545,7 @@ function renderDetail() {
 
   const el = document.getElementById('detailPage');
   el.innerHTML = `
-    <button class="detail-back" onclick="location.hash='';">
-      ← 返回商品列表
-    </button>
+    <button class="detail-back" onclick="location.hash = window.Store3D && Store3D.visiting ? '#/store' : '';">${window.Store3D && Store3D.visiting ? '← 回到店裡' : '← 返回商品列表'}</button>
     <div class="detail-layout">
       <div class="detail-images">
         <div class="detail-main-image">
@@ -9176,6 +9187,23 @@ function initBodyCheck() {
     if (!document.hidden) raf = requestAnimationFrame(tick);
   });
   raf = requestAnimationFrame(tick);
+})();
+</script>
+<script>
+// 🛍️ 3D 逛店：點進來才載入 store3d.js，不拖慢首頁
+(function () {
+  var loading = false;
+  function load(cb) {
+    if (window.Store3D) { cb(); return; }
+    if (loading) return; loading = true;
+    var s = document.createElement('script'); s.src = './store3d.js?v=7';
+    s.onload = function () { loading = false; cb(); };
+    s.onerror = function () { loading = false; s.remove(); location.hash = ''; toast('3D 店面載入失敗，請再試一次'); };
+    document.head.appendChild(s);
+  }
+  window.goStore3D = function () { load(function () { location.hash = '#/store'; }); };
+  function check() { if (location.hash === '#/store' && !window.Store3D) load(function () {}); }
+  window.addEventListener('hashchange', check); check();
 })();
 </script>
 </body>
