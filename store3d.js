@@ -16,7 +16,7 @@
   ];
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  var root, canvas, gl, chipsEl, hintEl, wxEl, sheetEl, loadEl;
+  var root, canvas, gl, chipsEl, hintEl, wxEl, sayEl, talkEl, sheetEl, loadEl;
   var pMain, pCard, pRain, scene, cards = [], signs = [], shadows = [], zonesOut = [], sig = '';
   var cam = { x: 5.0, y: EYE, z: 4.5, yaw: -0.66, pitch: -0.02 }, glide = null, velYaw = 0, velWalk = 0, sway = 0;
   var active = false, raf = 0, last = 0, focus = -1, entered = false, dirty = true;
@@ -48,6 +48,13 @@
     '.s3-x{position:absolute!important;right:8px;top:8px;width:44px;height:44px;font-size:20px!important;color:#6B5D4F!important}' +
     '.s3-row{display:flex;gap:8px}.s3-row button{height:48px;border-radius:14px;font-size:16px}' +
     '.s3-nav{flex:0 0 52px;background:#F5EBDD!important}.s3-go{flex:1;background:#6E5535!important;color:#FFFDFA!important;font-weight:600!important}' +
+    '.s3-say{position:absolute!important;left:0;top:0;max-width:210px;min-height:44px;padding:9px 15px!important;border-radius:18px;background:#FFFDFA!important;font-size:14px!important;line-height:1.5;text-align:center;text-wrap:balance;box-shadow:0 3px 12px rgba(74,63,53,.2);visibility:hidden;will-change:transform}' +
+    '.s3-say:after{content:"";position:absolute;left:50%;bottom:-6px;width:13px;height:13px;margin-left:-7px;background:#FFFDFA;transform:rotate(45deg);border-radius:0 0 3px 0}' +
+    '.s3-talk{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:480px;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));background:#FFFDFA;border-radius:20px 20px 0 0;box-shadow:0 -6px 28px rgba(74,63,53,.2);transform:translateY(110%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.3,1),visibility .32s}' +
+    '#store3d.talk .s3-talk{transform:none;visibility:visible}#store3d.talk .s3-chips{transform:translateY(110%);opacity:0;pointer-events:none}#store3d.talk .s3-hint{opacity:0!important}' +
+    '.s3-line{font-size:16px;line-height:1.6;padding-right:44px;margin-bottom:14px}.s3-line b{display:block;font-size:13px;font-weight:600;color:#6B5D4F}' +
+    '.s3-asks{display:grid;grid-template-columns:1fr 1fr;gap:8px}.s3-asks button{min-height:48px;padding:0 10px;border-radius:14px;background:#F5EBDD;font-size:15px}.s3-asks button.main{background:#6E5535;color:#FFFDFA;font-weight:600}' +
+    '.s3-by{font-size:13px;color:#6B5D4F;margin-bottom:4px}' +
     '@media(prefers-reduced-motion:reduce){#store3d *{transition:none!important}}';
 
   function buildDom() {
@@ -56,12 +63,13 @@
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', '3D 逛店');
     root.innerHTML = '<canvas tabindex="0" aria-label="3D 店面，可用方向鍵走動"></canvas>' +
       '<button class="s3-exit" type="button">‹ 離開店面</button>' +
-      '<div class="s3-wx" style="display:none"></div><div class="s3-hint"></div><div class="s3-chips"></div>' +
-      '<div class="s3-sheet" aria-live="polite"></div><div class="s3-load">正在開店門…</div>';
+      '<div class="s3-wx" style="display:none"></div><div class="s3-hint"></div><button class="s3-say" type="button"></button><div class="s3-chips"></div>' +
+      '<div class="s3-sheet" aria-live="polite"></div><div class="s3-talk" aria-live="polite"></div><div class="s3-load">正在開店門…</div>';
     document.body.appendChild(root);
     canvas = root.querySelector('canvas'); wxEl = root.querySelector('.s3-wx'); chipsEl = root.querySelector('.s3-chips');
     hintEl = root.querySelector('.s3-hint'); sheetEl = root.querySelector('.s3-sheet'); loadEl = root.querySelector('.s3-load');
-    root.querySelector('.s3-exit').onclick = exit;
+    root.querySelector('.s3-exit').onclick = exit; sayEl = root.querySelector('.s3-say'); talkEl = root.querySelector('.s3-talk'); sayEl.onclick = function () { talk(); };
+    talkEl.onclick = function (e) { var b = e.target.closest('button'); if (b) ask(b.dataset.a); };
     chipsEl.onclick = function (e) { var b = e.target.closest('button'); if (b) goZone(+b.dataset.i); };
     sheetEl.onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -102,6 +110,7 @@
     'c=mix(c,mix(uS0,vec3(1.),.55)*(1.-uNt*.72),smoothstep(.72-uCl*.5,.95-uCl*.35,cl)*(.35+.5*uCl));vec2 st=floor(d.xy*260.);c+=vec3(.9)*step(.9975,h(st))*uNt*(1.-uCl)*(.6+.4*sin(uT*2.+h(st+1.)*40.));' +
     'float mo=length(d.xy-vec2(-.16,.155));c+=uNt*(1.-uCl*.85)*(vec3(1.,.95,.80)*(smoothstep(.034,.030,mo)*.8+.22*exp(-mo*16.)));o=vec4(c,1.);return;}' +
     'if(m>13.5&&m<14.5){float t=h(floor(vP.xy*vec2(.62,.7))+3.);o=vec4(mix(c*uO,vec3(1.,.80,.50)*(.65+.35*t),uNt*step(.45,t)),1.);return;}' +
+    'if(m>15.5){vec3 v=normalize(uE-vP);float r=1.-max(dot(n,v),0.);o=vec4(c*(.90+.13*n.y+.07*dot(n,v))*vec3(1.02,1.,.975)+vec3(.05,.042,.034)*r*r,1.);return;}' +
     'if(m>14.5){float w=uWet*(.35+.65*smoothstep(.35,.7,ns(vP.xz*vec2(.8,1.6))));c=ex(c)*(1.-.38*uWet);c=mix(c,uS0*.85+vec3(1.,.75,.45)*uNt*.16,w*.55);o=vec4(c,1.);return;}' +
     // 燈的位置跟天花板上看得到的燈具一致：兩條軌道，每 1.2m 一盞，三盞裡一盞是長條燈
     'vec3 l=vec3(0.);float hi=0.,pool=0.;for(int j=0;j<2;j++){float sx=j==0?-1.:1.,z0=j==0?-1.2:-1.8;float k=floor((z0-vP.z)/1.2+.5);for(int i=-2;i<=2;i++){float id=k+float(i);float lz=z0-id*1.2;if(id<0.||lz<-uL+.8)continue;' +
@@ -490,7 +499,7 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
     [[0, 3, 0], [1, 3, 12], [2, 4, 24]].forEach(function (a) { gl.enableVertexAttribArray(a[0]); gl.vertexAttribPointer(a[0], a[1], gl.FLOAT, false, 40, a[2]); });
     gl.bindVertexArray(null);
     chipsEl.innerHTML = zonesOut.map(function (z, i) { return '<button type="button" data-i="' + i + '">' + z.key + '</button>'; }).join('');
-    queue = cards.slice(); curZone = -1; dirty = true;
+    makeClerk(); queue = cards.slice(); curZone = -1; dirty = true;
     return ps.length;
   }
   var zoneMap = {}, glows = [], lamps = [], bulbs = [], runs = [], rects = [], mirror = null;
@@ -736,6 +745,119 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
     }).catch(function () { });
   }
 
+  // ── 小店員 ─────────────────────────────────────────────────
+  // 跟著客人換位置、會揮手；點他可以請他挑衣服、看天氣推薦、帶去美甲區
+  var K = null, talking = false, lastPick = -1;
+  var SPOTS = [[1.62, -3.35], [0.95, -4.75], [0.95, -6.95], [0.2, -8.6], [-0.35, -9.75]]; // 站的位置：0 門口、2 店中、4 櫃檯前，其他是路過
+  function makeClerk() {
+    var out = [], parts = [], piv = {}, cur = null, xm = document.documentElement.classList.contains('xmas'), ny = document.documentElement.classList.contains('ny');
+    var part = function (id, p) { if (cur) cur.b = out.length / 10; cur = { id: id, p: p, a: out.length / 10 }; parts.push(cur); };
+    var ell = function (x, y, z, rx, ry, rz, col, seg, tilt) { // 平滑的橢圓球
+      var c = hex(col), N = seg || 16, M = Math.round(N * 0.6), C = Math.cos(tilt || 0), S = Math.sin(tilt || 0), g = function (i, j) { var a = -1.5708 + 3.14159 * j / M, b = 6.28319 * i / N, nx = Math.cos(a) * Math.cos(b), ny2 = Math.sin(a), nz = Math.cos(a) * Math.sin(b), px = nx * rx, py = ny2 * ry, qx = nx / rx, qy = ny2 / ry, qz = nz / rz, l = Math.hypot(qx, qy, qz); qx /= l; qy /= l; return [x + px * C - py * S, y + px * S + py * C, z + nz * rz, qx * C - qy * S, qx * S + qy * C, qz / l]; };
+      for (var j = 0; j < M; j++) for (var i = 0; i < N; i++) [g(i, j), g(i + 1, j), g(i + 1, j + 1), g(i, j), g(i + 1, j + 1), g(i, j + 1)].forEach(function (v) { out.push(v[0], v[1], v[2], v[3], v[4], v[5], c[0], c[1], c[2], 16); });
+    };
+    var lat = function (pr, col, a0, a1, sz) { var c = hex(col), N = 28; a0 = a0 || 0; a1 = a1 || 6.28319; for (var j = 0; j < pr.length - 1; j++) for (var i = 0; i < N; i++) { var P = pr[j], Q = pr[j + 1], l = Math.hypot(Q[0] - P[0], Q[1] - P[1]) || 1, nr = (Q[1] - P[1]) / l, nv = (P[0] - Q[0]) / l, v = function (R, k) { var a = a0 + (a1 - a0) * k / N; return [Math.cos(a) * R[0], R[1], Math.sin(a) * R[0] * (sz || 1), Math.cos(a) * nr, nv, Math.sin(a) * nr]; }; [v(P, i), v(P, i + 1), v(Q, i + 1), v(P, i), v(Q, i + 1), v(Q, i)].forEach(function (q) { out.push(q[0], q[1], q[2], q[3], q[4], q[5], c[0], c[1], c[2], 16); }); } };
+    var sweep = function (P, col) { // 沿著曲線的管子（帽子、嘴巴），P: [x,y,z,rx,rz]
+      var c = hex(col), N = 24, g = function (j, i) { var p = P[j], q = P[Math.min(P.length - 1, j + 1)], o = P[Math.max(0, j - 1)], tx = q[0] - o[0], ty = q[1] - o[1], tl = Math.hypot(tx, ty) || 1, a = 6.28319 * i / N, ux = ty / tl, uy = -tx / tl, C = Math.cos(a), S = Math.sin(a), sl = (o[3] - q[3]) / tl, nx = ux * C + tx / tl * sl, ny = uy * C + ty / tl * sl, l = Math.hypot(nx, ny, S); return [p[0] + ux * C * p[3], p[1] + uy * C * p[3], p[2] + S * p[4], nx / l, ny / l, S / l]; };
+      for (var j = 0; j < P.length - 1; j++) for (var i = 0; i < N; i++) [g(j, i), g(j, i + 1), g(j + 1, i + 1), g(j, i), g(j + 1, i + 1), g(j + 1, i)].forEach(function (v) { out.push(v[0], v[1], v[2], v[3], v[4], v[5], c[0], c[1], c[2], 16); });
+    };
+    var SK = '#F7DECB', HR = '#6A4636', KN = '#F6EFE2', AP = '#B58D69', SH = '#5A3D2E';
+    part('body', [0, 0, 0]); lat([[0.168, 0.27], [0.172, 0.29], [0.15, 0.42], [0.122, 0.56], [0.1, 0.63], [0.045, 0.67]], KN, 0, 0, 0.88); lat([[0, 0.272], [0.168, 0.27]], '#E6DAC8', 0, 0, 0.88);
+    lat([[0.181, 0.31], [0.182, 0.33], [0.16, 0.44], [0.133, 0.56], [0.118, 0.6]], AP, 0.35, 2.79, 0.9); lat([[0.166, 0.425], [0.164, 0.45]], '#9C7552', 0, 0, 0.9); [-1, 1].forEach(function (d) { ell(d * 0.062, 0.625, 0.05, 0.012, 0.045, 0.034, AP, 10, d * 0.25); });
+    ell(0, 0.395, 0.143, 0.05, 0.034, 0.013, '#A37C5A', 12); ell(0, 0.665, 0.03, 0.062, 0.022, 0.05, '#FFFDF8', 14); ell(0.03, 0.44, -0.15, 0.045, 0.022, 0.014, '#9C7552', 10, 0.4); ell(-0.03, 0.44, -0.15, 0.045, 0.022, 0.014, '#9C7552', 10, -0.4);
+    [['legR', -0.06], ['legL', 0.06]].forEach(function (q) { part(q[0], [q[1], 0.3, 0]); ell(q[1], 0.2, 0, 0.041, 0.13, 0.041, SK, 12); ell(q[1], 0.095, 0, 0.044, 0.055, 0.044, '#FFFDF8', 12); ell(q[1], 0.04, 0.018, 0.053, 0.04, 0.076, SH, 14); });
+    [['armR', -1], ['armL', 1]].forEach(function (q) { var d = q[1]; part(q[0], [d * 0.1, 0.6, 0]); ell(d * 0.128, 0.53, 0, 0.041, 0.095, 0.043, KN, 14, d * 0.22); ell(d * 0.15, 0.445, 0.008, 0.036, 0.055, 0.038, KN, 12, d * 0.15); ell(d * 0.156, 0.385, 0.012, 0.031, 0.036, 0.031, SK, 12); });
+    part('head', [0, 0.68, 0]); ell(0, 0.865, 0, 0.2, 0.18, 0.182, SK, 28); [-1, 1].forEach(function (d) { ell(d * 0.197, 0.84, 0, 0.026, 0.035, 0.02, SK, 10); ell(d * 0.112, 0.807, 0.142, 0.032, 0.018, 0.012, '#F4B3A6', 12, d * -0.12); ell(d * 0.078, 0.899, 0.168, 0.024, 0.005, 0.006, HR, 8, d * -0.1); });
+    ell(0, 0.9, -0.032, 0.219, 0.192, 0.192, HR, 28); // 後腦與瀏海
+    [[-0.125, 0.945, 0.108, 0.09, 0.062, 0.062, 0.75], [-0.045, 0.972, 0.142, 0.085, 0.05, 0.05, 0.32], [0.055, 0.968, 0.14, 0.09, 0.054, 0.052, -0.35], [0.135, 0.94, 0.1, 0.085, 0.064, 0.064, -0.8]].forEach(function (b) { ell(b[0], b[1], b[2], b[3], b[4], b[5], HR, 14, b[6]); });
+    [-1, 1].forEach(function (d) { ell(d * 0.186, 0.82, 0.055, 0.03, 0.105, 0.042, HR, 14, d * 0.08); });
+    if (!xm && !ny) { ell(0, 1.095, -0.04, 0.078, 0.07, 0.076, HR, 18); lat([[0.05, 1.035], [0.055, 1.05], [0.05, 1.062]], '#D9A79A'); }
+    if (xm) { ell(0, 1.022, -0.005, 0.208, 0.036, 0.2, '#FFFDF8', 24); var hat = []; for (var i = 0; i <= 14; i++) { var k = i / 14; hat.push([0.005 + k * k * 0.175, 1.035 + Math.sin(k * 2.15) * 0.145, -0.012 - k * 0.05, 0.19 * Math.pow(1 - k, 0.72) + 0.012, 0.176 * Math.pow(1 - k, 0.72) + 0.012]); } sweep(hat, '#CF4B40'); ell(0.187, 1.13, -0.064, 0.04, 0.04, 0.04, '#FFFDF8', 14); }
+    if (ny) { lat([[0.098, 1.05], [0.05, 1.18], [0.006, 1.3]], '#D9B45A'); lat([[0.082, 1.092], [0.074, 1.112]], '#FFF6DE'); lat([[0.056, 1.165], [0.049, 1.183]], '#FFF6DE'); ell(0, 1.305, 0, 0.026, 0.026, 0.026, '#FFF6DE', 12); }
+    ell(0, 0.822, 0.18, 0.01, 0.007, 0.007, '#EDBFA9', 8); var mo = []; for (i = 0; i <= 12; i++) { var u = i / 6 - 1; mo.push([u * 0.027, 0.789 + u * u * 0.012, 0.1735 - u * u * 0.003, 0.0045, 0.004]); } sweep(mo, '#A8543F'); [-1, 1].forEach(function (d) { ell(d * 0.027, 0.801, 0.1705, 0.0046, 0.0046, 0.004, '#A8543F', 6); });
+    part('eyes', [0, 0.85, 0]); [-1, 1].forEach(function (d) { ell(d * 0.075, 0.85, 0.162, 0.021, 0.029, 0.013, '#35231C', 16); ell(d * 0.075 - 0.007, 0.861, 0.173, 0.0072, 0.0085, 0.004, '#FFFFFF', 8); ell(d * 0.075 + 0.008, 0.839, 0.1735, 0.0038, 0.0045, 0.003, '#E9D5C6', 6); });
+    cur.b = out.length / 10;
+    var old = K; if (old) gl.deleteTexture(old.tag);
+    K = old || { x: SPOTS[0][0], z: SPOTS[0][1], at: 0, yaw: 0, face: Math.PI, wave: 0, blink: 2000, said: {}, text: '', until: 0, walk: 0, hop: 0, vao: gl.createVertexArray(), buf: gl.createBuffer() };
+    K.src = new Float32Array(out); K.dst = new Float32Array(out); K.parts = parts; K.n = out.length / 10; K.sh = { c: [K.x, 0.016, K.z], r: [0.25, 0, 0], u: [0, 0, 0.22] }; shadows.push(K.sh);
+    K.tag = makeTex(cv(256, 112, function (c) { c.fillStyle = '#FFFDF8'; c.font = '66px "Snell Roundhand","Savoye LET","Segoe Script","Dancing Script",cursive'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('WanWan', 128, 60); }));
+    gl.bindVertexArray(K.vao); gl.bindBuffer(gl.ARRAY_BUFFER, K.buf); gl.bufferData(gl.ARRAY_BUFFER, K.dst, gl.DYNAMIC_DRAW); [[0, 3, 0], [1, 3, 12], [2, 4, 24]].forEach(function (a) { gl.enableVertexAttribArray(a[0]); gl.vertexAttribPointer(a[0], a[1], gl.FLOAT, false, 40, a[2]); }); gl.bindVertexArray(null);
+  }
+  function tickClerk(t, dt) {
+    var inside = cam.x < HW, dx = cam.x - K.x, dz = cam.z - K.z, d = Math.hypot(dx, dz), want = K.goal || 0;
+    if (inside && focus < 0) want = cam.z > -4.7 ? 0 : cam.z > -5.1 ? want : cam.z > -8.3 ? 2 : cam.z > -8.7 ? want : 4; K.goal = want; K.moving = false;
+    if (reduce) { if (K.at !== want) { K.at = want; K.x = SPOTS[want][0]; K.z = SPOTS[want][1]; dirty = true; } }
+    else if (K.at !== want || K.x !== SPOTS[K.at][0] || K.z !== SPOTS[K.at][1]) {
+      var P = SPOTS[K.at], ex = P[0] - K.x, ez = P[1] - K.z, el = Math.hypot(ex, ez), st = 0.00155 * dt; K.moving = true; if (el > 0.001) K.face = Math.atan2(ex, ez);
+      if (el <= st) { K.x = P[0]; K.z = P[1]; if (K.at !== want) K.at += want > K.at ? 1 : -1; else K.moving = false; } else { K.x += ex / el * st; K.z += ez / el * st; }
+    }
+    K.walk += ((K.moving ? 1 : 0) - K.walk) * Math.min(1, dt / 110); if (K.walk < 0.01) K.walk = 0;
+    var ty = K.moving ? K.face : Math.atan2(dx, dz), dy = Math.atan2(Math.sin(ty - K.yaw), Math.cos(ty - K.yaw)); K.yaw += dy * (reduce ? 1 : 1 - Math.exp(-dt / 140));
+    if (K.wave > 0) K.wave = Math.max(0, K.wave - dt);
+    // 打招呼：進店一次、走到櫃檯一次
+    if (inside && !glide && focus < 0 && !talking && !K.moving) {
+      if (!K.said.hi) { K.said.hi = 1; K.wave = 2600; clerkSay('歡迎光臨！慢慢逛，要幫忙可以點我', 6500, t); }
+      else if (K.at === 4 && !K.said.desk && d < 4) { K.said.desk = 1; K.wave = 1500; clerkSay('這邊是櫃檯和美甲區喔', 5500, t); }
+    }
+    if (K.until && t > K.until) { K.until = 0; K.text = ''; dirty = true; }
+    var sh = d > 0.55; if (sh !== K.show) { K.show = sh; dirty = true; } var ahead = basis && (-dx * basis.f[0] - dz * basis.f[2]) / (d || 1) > 0.45;
+    if (inside && ahead && d < 7.5 && focus < 0 && K.show && !reduce && t - (K.last || 0) > (K.moving || K.wave ? 15 : 38)) { K.last = t; dirty = true; }
+  }
+  function clerkSay(s, ms, t) { K.text = s; K.until = (t || performance.now()) + ms; dirty = true; }
+  function poseClerk(t) {
+    if (!K) return; if (reduce) t = 0; K.sh.c[0] = K.x; K.sh.c[2] = K.show ? K.z : 99; if (!K.show) return;
+    var w = K.walk, ph = t / 105, wv = Math.min(1, K.wave / 260, 1) * (K.wave > 0 ? 1 : 0); K.hop = Math.abs(Math.sin(ph)) * 0.022 * w + Math.sin(t / 620) * 0.0035;
+    var bl = (t % 3700) < 130 || (t % 9100) < 120 ? 0.12 : 1, R = {
+      body: [0, 0], legR: [Math.sin(ph) * 0.6 * w, 0], legL: [-Math.sin(ph) * 0.6 * w, 0], head: [talking ? Math.sin(t / 260) * 0.03 : 0, Math.sin(t / 1500) * 0.045 + (talking ? 0.07 : 0) + wv * 0.08],
+      armR: [-Math.sin(ph) * 0.65 * w - wv * 0.12, -(wv * (1.95 + Math.sin(t / 95) * 0.3)) - 0.04 - Math.sin(t / 620) * 0.02], armL: [Math.sin(ph) * 0.65 * w, 0.04 + Math.sin(t / 620) * 0.02] }; R.eyes = R.head;
+    var S = K.src, D = K.dst, Y = Math.sin(K.yaw), Z = Math.cos(K.yaw), hp = [0, 0.68, 0];
+    K.parts.forEach(function (p) {
+      var r = R[p.id], ca = Math.cos(r[0]), sa = Math.sin(r[0]), cb = Math.cos(r[1]), sb = Math.sin(r[1]), q = p.id === 'eyes' ? hp : p.p, legs = p.id[0] === 'l', ey = p.id === 'eyes';
+      for (var i = p.a * 10, e = p.b * 10; i < e; i += 10) {
+        var x = S[i] - q[0], y0 = ey ? p.p[1] + (S[i + 1] - p.p[1]) * bl : S[i + 1], y = y0 - q[1], z = S[i + 2] - q[2], nx = S[i + 3], ny = S[i + 4], nz = S[i + 5], a, b;
+        a = x * cb - y * sb; b = x * sb + y * cb; x = a; y = b; a = nx * cb - ny * sb; b = nx * sb + ny * cb; nx = a; ny = b;
+        a = y * ca - z * sa; b = y * sa + z * ca; y = a; z = b; a = ny * ca - nz * sa; b = ny * sa + nz * ca; ny = a; nz = b;
+        x += q[0]; y += q[1] + (legs ? K.hop * w : K.hop); z += q[2];
+        D[i] = K.x + x * Z + z * Y; D[i + 1] = y; D[i + 2] = K.z - x * Y + z * Z; D[i + 3] = nx * Z + nz * Y; D[i + 4] = ny; D[i + 5] = -nx * Y + nz * Z;
+      }
+    });
+    gl.bindBuffer(gl.ARRAY_BUFFER, K.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D);
+  }
+  function placeSay() { // 對話泡泡跟著小店員的頭
+    if (!sayEl || !K) return; var x = K.x, y = 1.2, z = K.z, m = vp, W = canvas.clientWidth, Hh = canvas.clientHeight, w = m[3] * x + m[7] * y + m[11] * z + m[15], d = Math.hypot(cam.x - x, cam.z - z);
+    var on = K.show && !talking && focus < 0 && cam.x < HW && w > 0.3 && d < 5.5, sx = 0, sy = 0; if (on) { sx = ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * 0.5 + 0.5) * W; sy = (0.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * 0.5) * Hh; on = sx > 10 && sx < W - 10 && sy < Hh - 90; }
+    if (on) { var s = K.text || '找我幫忙'; if (sayEl.textContent !== s) { sayEl.textContent = s; K.sw = sayEl.offsetWidth; K.shh = sayEl.offsetHeight; } if (!K.sw) { K.sw = sayEl.offsetWidth; K.shh = sayEl.offsetHeight; }
+      sayEl.style.transform = 'translate(' + Math.round(Math.max(8, Math.min(W - K.sw - 8, sx - K.sw / 2))) + 'px,' + Math.round(Math.max(72, sy - K.shh - 10)) + 'px)'; }
+    var v = on ? 'visible' : 'hidden'; if (sayEl.style.visibility !== v) sayEl.style.visibility = v;
+  }
+  function hitClerk(d, i) {
+    if (!K || !K.show) return false; var l = Math.hypot(d[0], d[1], d[2]), best = 0;
+    [0.15, 0.35, 0.55, 0.75, 0.95, 1.1].forEach(function (y) { var x = K.x - cam.x, Yy = y - cam.y, z = K.z - cam.z, t = (x * d[0] + Yy * d[1] + z * d[2]) / l; if (t > 0 && Math.hypot(x - d[0] / l * t, Yy - d[1] / l * t, z - d[2] / l * t) < 0.21) best = best ? Math.min(best, t) : t; });
+    if (!best) return false; if (i >= 0) { var c = cards[i]; if (Math.hypot(c.at[0] - cam.x, c.at[1] - cam.y, c.at[2] - cam.z) < best) return false; } return true;
+  }
+  function lineLink() { return document.querySelector('footer a[href*="lin.ee"],a[href*="lin.ee"],a[href*="line.me"]'); }
+  function talk(on, line, extra) {
+    if (on === false) { talking = false; root.classList.remove('talk'); dirty = true; canvas.focus({ preventScroll: true }); return; }
+    if (cam.x > HW || focus >= 0) return; if (!talking) K.wave = 1100; talking = true; K.text = ''; K.until = 0; hideHint(); root.classList.add('talk'); dirty = true;
+    talkEl.innerHTML = '<button class="s3-x" type="button" data-a="x" aria-label="關閉">✕</button><div class="s3-line"><b>小店員</b>' + escapeHtml(line || '嗨！想找什麼呢？') + '</div><div class="s3-asks">' + (extra || '') +
+      '<button type="button" data-a="pick"' + (extra ? '' : ' class="main"') + '>幫我挑一件</button><button type="button" data-a="wx">今天穿什麼好</button><button type="button" data-a="nail">帶我看美甲區</button>' + (lineLink() ? '<button type="button" data-a="line">用 LINE 問店家</button>' : '') + '</div>';
+  }
+  function ask(a) {
+    if (a === 'x') { talk(false); return; }
+    if (a === 'line') { var l = lineLink(); if (l) window.open(l.href, '_blank', 'noopener'); return; }
+    if (a === 'nail') { talk(false); glideTo({ x: 0.6, y: EYE, z: -9.9, yaw: 2.1, pitch: -0.18 }); return; }
+    if (a.indexOf('zone:') === 0) { goZone(zonesOut.findIndex(function (z) { return z.key === a.slice(5); })); return; }
+    if (a === 'pick') { // 從有現貨的衣服裡隨機挑，不會連續挑到同一件
+      var ok = []; cards.forEach(function (c, i) { if (c.run && !c.p.preorder && c.p.stock > 0 && i !== lastPick) ok.push(i); }); if (!ok.length) cards.forEach(function (c, i) { ok.push(i); }); if (!ok.length) return;
+      lastPick = ok[Math.floor(Math.random() * ok.length)]; talk(false); setFocus(lastPick); sheetEl.insertAdjacentHTML('afterbegin', '<div class="s3-by">小店員幫你挑的，看看喜不喜歡</div>'); return;
+    }
+    if (a === 'wx') {
+      var T = wx ? Math.round(wx.temp) : null, z = T === null || T < 20 ? '外套' : T < 27 ? '上衣' : '套裝洋裝', s = T === null ? '我現在查不到天氣，先看看外套，隨時都用得到。' : '湖口現在 ' + T + '°，' + (T < 20 ? '有點涼，帶件外套比較安心。' : T < 27 ? '很舒服，一件上衣就剛好。' : '滿熱的，洋裝穿起來比較涼快。');
+      if (env.rain > 0 && T !== null) s += '外面在下雨，記得帶傘喔！'; var has = zonesOut.some(function (q) { return q.key === z; });
+      talk(true, s, has ? '<button type="button" class="main" data-a="zone:' + z + '">帶我看' + z + '</button>' : '');
+    }
+  }
+
   // ── 鏡頭與繪圖 ─────────────────────────────────────────────
   function calc() {
     var hf = 50 * Math.PI / 180;
@@ -756,11 +878,13 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
     gl.useProgram(pMain.p); gl.uniformMatrix4fv(pMain.u.uVP, false, m); gl.uniform3fv(pMain.u.uE, eye); gl.uniform1f(pMain.u.uL, L); gl.uniform1f(pMain.u.uM, clip);
     gl.uniform3fv(pMain.u.uO, env.O); gl.uniform3fv(pMain.u.uS0, env.S0); gl.uniform3fv(pMain.u.uS1, env.S1); gl.uniform1f(pMain.u.uNt, env.night); gl.uniform1f(pMain.u.uCl, env.cloud); gl.uniform1f(pMain.u.uWet, env.wet); gl.uniform1f(pMain.u.uT, reduce ? 0 : t / 1000 % 1000);
     gl.disable(gl.BLEND); gl.bindVertexArray(scene.vao); gl.drawArrays(gl.TRIANGLES, 0, scene.n);
+    if (K && K.show) { gl.bindVertexArray(K.vao); gl.drawArrays(gl.TRIANGLES, 0, K.n); }
     gl.useProgram(pCard.p); gl.uniformMatrix4fv(pCard.u.uVP, false, m); gl.uniform1f(pCard.u.uM, clip); gl.bindVertexArray(scene.qv); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(pCard.u.uX, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2);
     gl.bindTexture(gl.TEXTURE_2D, texShadow); shadows.forEach(function (s) { drawQuad(s, 0, 1); });
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthMask(true);
     signs.forEach(function (s) { if ((eye[0] - s.c[0]) * s.n[0] + (eye[2] - s.c[2]) * s.n[2] <= 0) return; gl.bindTexture(gl.TEXTURE_2D, s.tex); drawQuad(s, 0, s.c[2] > 0.05 ? Math.min(1.05, env.O[1] + env.night * 0.55) : 1); });
+    if (K && K.show && K.tag) { var kf = [Math.sin(K.yaw), 0, Math.cos(K.yaw)]; if ((eye[0] - K.x) * kf[0] + (eye[2] - K.z) * kf[2] > 0.1) { gl.bindTexture(gl.TEXTURE_2D, K.tag); drawQuad({ c: [K.x + kf[0] * 0.163, 0.535 + K.hop, K.z + kf[2] * 0.163], r: [kf[2] * 0.075, 0, -kf[0] * 0.075], u: [0, 0.033, 0] }, 0, 1); } }
     var dimOf = function (c) { return focus < 0 ? 1 : c.run ? 0.72 + 0.28 * c.pull : cards[focus] === c ? 1 : 0.72; };
     var far = function (c) { return Math.hypot(c.at[0] - eye[0], c.at[2] - eye[2]); };
     cards.slice().sort(function (a, b) { return far(b) - far(a); }).forEach(function (c) {
@@ -795,7 +919,7 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
     var dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
     if (!w || !h) return;
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-    aspect = w / h; calc(); cards.forEach(pose);
+    aspect = w / h; calc(); cards.forEach(pose); poseClerk(t); placeSay();
     gl.viewport(0, 0, w, h); gl.clearColor(env.S0[0], env.S0[1], env.S0[2], 1); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.STENCIL_TEST); gl.stencilMask(255);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     var eye = [cam.x, cam.y, cam.z]; paint(t, vp, eye, -99);
@@ -870,6 +994,7 @@ cards.forEach(function (c, i) { if (c.run) return; var g = i === focus ? 1 : 0; 
     var mv = fr ? 0 : Math.hypot(cam.x - ox, cam.z - oz);
     sway = Math.min(0.16, sway * Math.pow(0.9985, dt) + mv * 0.09); if (sway < 0.002) sway = 0;
     if (mv || oy !== cam.yaw || glide || sway) dirty = true;
+    if (K) tickClerk(t, dt);
     // 看得到外面、而且外面有東西在動（雨、煙火、閃燈）才持續重畫，省電
     if (!reduce && !dirty && basis && (env.rain > 0 || env.works || bulbs.length) && (cam.x > HW || basis.f[2] > -0.25) && t - lastAnim > 32) { lastAnim = t; dirty = true; }
     if (dirty || canvas.clientWidth !== lw || canvas.clientHeight !== lh) { lw = canvas.clientWidth; lh = canvas.clientHeight; dirty = false; draw(t); markZone(); }
@@ -888,7 +1013,7 @@ cards.forEach(function (c, i) { if (c.run) return; var g = i === focus ? 1 : 0; 
   }
 
   function goZone(i) {
-    var z = zonesOut[i]; if (!z) return; hideHint();
+    var z = zonesOut[i]; if (!z) return; if (talking) talk(false); hideHint();
     glideTo({ x: z.at[0], y: EYE, z: z.at[1], yaw: z.yaw, pitch: -0.12 });
   }
   function setFocus(i) {
@@ -955,7 +1080,8 @@ cards.forEach(function (c, i) { if (c.run) return; var g = i === focus ? 1 : 0; 
   }
   function tap(px, py) {
     if (cam.x > HW) { goIn(); return; }
-    var d = rayAt(px, py), i = pick(d);
+    if (talking) { talk(false); return; }
+    var d = rayAt(px, py), i = pick(d); if (focus < 0 && hitClerk(d, i)) { talk(); return; }
     if (i >= 0) { if (i === focus) visit(cards[i].p.id); else setFocus(i); return; }
     if (focus >= 0) { unfocus(); return; }
     if (d[1] < -0.05) { var t = Math.min(-cam.y / d[1], 9), o = clampCam({ x: cam.x + d[0] * t, z: cam.z + d[2] * t }); hideHint(); glideTo({ x: o.x, z: o.z, y: EYE, pitch: -0.03 }); }
@@ -964,7 +1090,7 @@ cards.forEach(function (c, i) { if (c.run) return; var g = i === focus ? 1 : 0; 
     if (cam.z > -1.5) { // 從轉角的石磚牆沿著側牆走到門口，再進門
       glideTo({ x: HW + 1.75, y: EYE, z: -2.5, yaw: -Math.PI / 2 + 0.05, pitch: 0 }, 2300); if (glide) glide.next = goIn; return;
     }
-    showHint(); glideTo({ x: 1.75, y: EYE, z: -1.4, yaw: -0.5, pitch: -0.07 }, 3400, { x: 1.75, z: -2.5 }); }
+    showHint(); glideTo({ x: 1.75, y: EYE, z: -1.4, yaw: -0.3, pitch: -0.1 }, 3400, { x: 1.75, z: -2.5 }); }
   var hov = -1, wAcc = 0, wAt = 0, wStep = 0;
   function bindInput() {
     canvas.addEventListener('pointerdown', function (e) {
@@ -1010,7 +1136,7 @@ cards.forEach(function (c, i) { if (c.run) return; var g = i === focus ? 1 : 0; 
     }, { passive: false });
     window.addEventListener('keydown', function (e) {
       if (!active) return;
-      if (e.key === 'Escape') { focus >= 0 ? unfocus() : exit(); return; }
+      if (e.key === 'Escape') { talking ? talk(false) : focus >= 0 ? unfocus() : exit(); return; }
       if (e.target.closest && e.target.closest('button,input') && !/^Arrow/.test(e.key)) return;
       if (focus >= 0) { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); if (e.key === 'Enter' && e.target === canvas) visit(cards[focus].p.id); return; }
       if (/^Arrow|^[wasd]$/.test(e.key)) { e.preventDefault(); if (cam.x > HW) { if (!glide) goIn(); return; } glide = null; keys[e.key] = 1; hideHint(); }
@@ -1040,9 +1166,9 @@ cards.forEach(function (c, i) { if (c.run) return; var g = i === focus ? 1 : 0; 
       if (!entered) { entered = true; setTimeout(function () { if (active && cam.x > HW && !glide) goIn(); }, reduce ? 0 : 1700); if (typeof gaEvent === 'function') { try { gaEvent('store3d_enter', {}); } catch (e) { } } }
     })();
   }
-  function closeStore() { if (!active) return; active = false; clearInterval(envTimer); cancelAnimationFrame(raf); raf = 0; drag = null; keys = {}; velYaw = velWalk = 0; root.classList.remove('on'); document.body.style.overflow = ''; }
+  function closeStore() { if (talking) talk(false); if (!active) return; active = false; clearInterval(envTimer); cancelAnimationFrame(raf); raf = 0; drag = null; keys = {}; velYaw = velWalk = 0; root.classList.remove('on'); document.body.style.overflow = ''; }
   function route() { if (location.hash.indexOf('#/product/') !== 0) window.Store3D.visiting = false; if (location.hash === '#/store') openStore(); else closeStore(); }
   window.addEventListener('hashchange', route);
-  window.Store3D = { route: route, visiting: false, _dbg: function () { return { cam: cam, L: L, n: cards.length, zones: zonesOut, focus: focus, runs: runs, cards: cards, queue: queue.length, loading: loading, setFocus: setFocus, goZone: goZone }; } };
+  window.Store3D = { route: route, visiting: false, _dbg: function () { return { cam: cam, L: L, n: cards.length, zones: zonesOut, focus: focus, runs: runs, cards: cards, queue: queue.length, loading: loading, setFocus: setFocus, goZone: goZone, clerk: K, spots: SPOTS, rects: rects, talk: talk, ask: ask }; } };
   route();
 })();
