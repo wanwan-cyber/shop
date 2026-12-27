@@ -58,6 +58,9 @@
     '.s3-find{position:absolute!important;right:14px;bottom:calc(84px + env(safe-area-inset-bottom,0px));height:48px;padding:0 16px 0 6px!important;border-radius:24px;background:#FFFDFA!important;box-shadow:0 3px 12px rgba(74,63,53,.24);display:flex;align-items:center;gap:7px;font-size:15px!important;transition:opacity .25s}.s3-find svg{width:38px;height:38px;display:block}' +
     '.s3-door{bottom:calc(140px + env(safe-area-inset-bottom,0px))}' +
     '#store3d.peek .s3-find,#store3d.talk .s3-find,.s3-find.off{opacity:0;pointer-events:none;visibility:hidden}@media(max-width:759px){.s3-hint{bottom:calc(200px + env(safe-area-inset-bottom,0px))!important}}' +
+    '.s3-asks .wide{grid-column:1/-1}@media(min-width:900px){#store3d .s3-talk{margin:0 28px 0 auto}}.s3-chips .s3-game{order:-1;border:1.5px solid #C9A98A}.g-box{display:flex;align-items:center;gap:16px;min-height:132px;margin-bottom:14px}.g-box svg{width:112px;height:124px;flex:none;overflow:visible}.g-tx{flex:1;min-width:0;font-size:16px;line-height:1.6}.g-tx b{display:block;font-size:18px;margin-bottom:4px}.g-sw{display:inline-block;width:18px;height:18px;border-radius:50%;margin-right:8px;vertical-align:-3px;box-shadow:inset 0 0 0 1px rgba(74,63,53,.25)}' +
+    '.g-cap{cursor:pointer}.g-cap svg{animation:gWig 1.1s ease-in-out infinite;transform-origin:50% 90%}.g-top{animation:gTop .5s cubic-bezier(.2,.8,.3,1) both}.g-slip{animation:gSlip .5s .12s cubic-bezier(.2,.8,.3,1) both}.g-open .g-tx{animation:gTx .35s .2s both}.s3-asks button:disabled{opacity:.55}@keyframes gWig{0%,55%,100%{transform:rotate(0)}65%{transform:rotate(-7deg)}78%{transform:rotate(6deg)}90%{transform:rotate(-3deg)}}@keyframes gTop{from{transform:none}to{transform:translate(-7px,-9px) rotate(-26deg)}}@keyframes gSlip{from{transform:translateY(26px);opacity:0}to{transform:none;opacity:1}}@keyframes gTx{from{opacity:0}to{opacity:1}}@media(prefers-reduced-motion:reduce){.g-cap svg,.g-slip,.g-open .g-tx{animation:none}.g-top{animation-duration:.01s}}' +
+    '.g-note{font-size:13px;line-height:1.5;color:#6B5D4F;margin:12px 0 0;text-align:center}' +
     '.s3-by{font-size:13px;color:#6B5D4F;margin-bottom:4px}' +
     '@media(prefers-reduced-motion:reduce){#store3d *{transition:none!important}}';
 
@@ -74,7 +77,7 @@
     hintEl = root.querySelector('.s3-hint'); sheetEl = root.querySelector('.s3-sheet'); loadEl = root.querySelector('.s3-load');
     root.querySelector('.s3-exit').onclick = exit; sayEl = root.querySelector('.s3-say'); talkEl = root.querySelector('.s3-talk'); findEl = root.querySelector('.s3-find'); findEl.onclick = findClerk; doorEl = root.querySelector('.s3-door'); doorEl.onclick = function () { canvas.focus({ preventScroll: true }); if (inn()) goOut(); else goIn(); }; sayEl.onclick = function () { talk(); };
     talkEl.onclick = function (e) { var b = e.target.closest('button'); if (b) ask(b.dataset.a); };
-    chipsEl.onclick = function (e) { var b = e.target.closest('button'); if (b) goZone(+b.dataset.i); };
+    chipsEl.onclick = function (e) { var b = e.target.closest('button'); if (b) b.dataset.g ? openGacha() : goZone(+b.dataset.i); };
     sheetEl.onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.a === 'x') unfocus();
@@ -583,13 +586,12 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
     nailSet(HW - 0.62, -8.95, f1 - 0.02); rects.push([HW - 1.62, HW, -9.98, -7.6]);
 
     // ── 店底：櫃台、布簾 ──
+    gachaSet();
     var bz = -L, kz = bz + 1.35; box(-1.275, 0, kz, 3.05, 1.02, 0.05, '#E0D4CB', 10); box(-1.275, 1.02, kz - 0.24, 3.06, 0.035, 0.56, '#EADFD6', 10); box(0.23, 0, kz - 0.24, 0.05, 1.02, 0.5, '#E0D4CB', 7);
     box(-0.7, 1.055, kz - 0.3, 0.32, 0.012, 0.22, '#C9CBCC'); quad([-0.86, 1.06, kz - 0.18], [-0.54, 1.06, kz - 0.18], [-0.54, 1.27, kz - 0.13], [-0.86, 1.27, kz - 0.13], [0, 0, 1], '#B9BCBE');
     box(-0.25, 1.055, kz - 0.2, 0.2, 0.15, 0.015, '#2B2D30'); shade(-1.2, kz + 0.05, 1.65, 0.4); deskSet(kz, 1.055);
     cloth(0.5, bz + 0.14, HW - 0.01, bz + 0.14, 0.01, H, 20, 0.045, '#B1A293', 0, 1); // 布簾拉滿到牆角
-    mannequinPlain(1.45, bz + 0.62); tube([1.9, 0.05, bz + 0.6], [1.9, 1.6, bz + 0.6], 0.018, '#2B2D30'); box(1.9, 1.02, bz + 0.6, 0.13, 0.5, 0.05, '#3A3D40'); box(1.9, 0, bz + 0.62, 0.26, 0.15, 0.3, '#2B2D30');
-    box(2.35, 0, bz + 0.5, 0.36, 0.04, 0.36, '#C39459', 7); box(2.35, 0.04, bz + 0.5, 0.055, 1.6, 0.055, '#CFA066', 7); tube([2.15, 1.5, bz + 0.5], [2.55, 1.5, bz + 0.5], 0.013, '#C9C9C6');
-    if (document.documentElement.classList.contains('ny')) for (i = 0; i < 13; i++) { var gx = 0.62 + Math.cos(i * 2.4) * 0.27, gy = 1.55 + (i * 0.37 % 1) * 0.65, gz = kz - 0.05 + Math.sin(i * 2.4) * 0.27; ball(gx, gy, gz, 0.13, ['#D9B45A', '#F3E3C3', '#E3B7A6', '#C9A84C'][i % 4], 0, 1.15); tube([gx, gy - 0.14, gz], [0.62, 0.1, kz - 0.05], 0.003, '#C9B08A'); }
+    if (document.documentElement.classList.contains('ny')) for (i = 0; i < 13; i++) { var gx = GX - 0.68 + Math.cos(i * 2.4) * 0.24, gy = 1.5 + (i * 0.37 % 1) * 0.65, gz = GZ - 0.05 + Math.sin(i * 2.4) * 0.2; ball(gx, gy, gz, 0.13, ['#D9B45A', '#F3E3C3', '#E3B7A6', '#C9A84C'][i % 4], 0, 1.15); tube([gx, gy - 0.14, gz], [GX - 0.68, 0.14, GZ - 0.05], 0.003, '#C9B08A'); if (!i) { box(GX - 0.68, 0, GZ - 0.05, 0.15, 0.13, 0.15, '#C9A98A'); box(GX - 0.68, 0, GZ - 0.05, 0.03, 0.134, 0.154, '#F6EDE0'); shade(GX - 0.68, GZ - 0.05, 0.16, 0.16); } }
     if (xm) [['#B8423A', 0.55, 0.28], ['#E9D9C2', 0.86, 0.22], ['#4A7258', 0.7, 0.2]].forEach(function (g, j) { box(g[1], 0, kz + 0.1 + (j === 2 ? 0.28 : 0), g[2], g[2] * 0.85, g[2], g[0]); box(g[1], 0, kz + 0.1 + (j === 2 ? 0.28 : 0), 0.035, g[2] * 0.86, g[2] + 0.006, '#D9B45A'); });
 
     zonesOut = ZONES.map(function (z) { return zoneMap[z.key]; }).filter(function (z) { return z && G[z.key].length; });
@@ -598,7 +600,7 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
     gl.bindVertexArray(scene.vao); gl.bindBuffer(gl.ARRAY_BUFFER, scene.buf); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
     [[0, 3, 0], [1, 3, 12], [2, 4, 24]].forEach(function (a) { gl.enableVertexAttribArray(a[0]); gl.vertexAttribPointer(a[0], a[1], gl.FLOAT, false, 40, a[2]); });
     gl.bindVertexArray(null);
-    chipsEl.innerHTML = zonesOut.map(function (z, i) { return '<button type="button" data-i="' + i + '">' + z.key + '</button>'; }).join('');
+    chipsEl.innerHTML = zonesOut.map(function (z, i) { return '<button type="button" data-i="' + i + '">' + z.key + '</button>'; }).join('') + '<button type="button" class="s3-game" data-g="1">遊戲區</button>';
     makeClerk(); queue = cards.slice(); curZone = -1; dirty = true;
     return ps.length;
   }
@@ -937,6 +939,76 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
     [0.15, 0.35, 0.55, 0.75, 0.95, 1.1].forEach(function (y) { var x = K.x - cam.x, Yy = y - cam.y, z = K.z - cam.z, t = (x * d[0] + Yy * d[1] + z * d[2]) / l; if (t > 0 && Math.hypot(x - d[0] / l * t, Yy - d[1] / l * t, z - d[2] / l * t) < 0.21) best = best ? Math.min(best, t) : t; });
     if (!best) return false; if (i >= 0) { var c = cards[i]; if (Math.hypot(c.at[0] - cam.x, c.at[1] - cam.y, c.at[2] - cam.z) < best) return false; } return true;
   }
+  // ── 遊戲區：扭蛋機（純好玩，不送優惠）──────────────────────────
+  var GX = 1.35, GZ = -L + 0.92, gach = null, gHandle = null, gCap = null, gMem = null;
+  // 名稱、色塊、對應商品顏色、穿搭小籤
+  var LUCK = [
+    ['奶茶色', '#C9A98A', '奶茶 杏 米杏 燕麥 卡其', ['整身同色系深淺疊起來，溫柔又有層次。', '配白色內搭，看起來會很乾淨。']],
+    ['黑色', '#3A3634', '黑', ['上身合身、下身寬鬆，黑色也能很有精神。', '全身黑的時候，換一雙淺色鞋會更輕盈。']],
+    ['白色', '#F7F3EA', '白 奶油白', ['白上衣配牛仔褲，怎麼穿都不會出錯。', '白色加一條細項鍊，簡單又有重點。']],
+    ['咖啡色', '#7A5640', '咖 深咖', ['咖啡色配米白，像一杯拿鐵。', '外套選咖啡色，裡面穿什麼都好搭。']],
+    ['灰色', '#A5A4A2', '灰 淺灰 深灰 碳灰 米灰 花灰 茶灰', ['灰色配一點粉，氣色會變好。', '灰色針織配寬褲，舒服又有型。']],
+    ['粉色', '#EDB9BD', '粉 淺粉', ['粉色配灰色或白色，甜得剛剛好。', '全身留一件粉色就夠亮眼。']],
+    ['藍色', '#7FA3C4', '藍 淺藍 深藍 湖水藍 藍灰 牛仔藍 牛仔淺藍 牛仔深藍', ['藍色配白色，清爽得像好天氣。', '牛仔藍配咖啡色，很有秋冬感。']],
+    ['酒紅色', '#8E3B46', '酒紅 紅', ['酒紅配黑色，出門約會剛剛好。', '酒紅色小配件，也能點亮整套。']],
+    ['綠色', '#8FA37E', '卡其綠 軍綠 綠', ['綠色配米白，像週末去野餐。', '軍綠外套配白上衣，帥氣又不費力。']],
+    ['金色', '#E3BC5C', '', ['大吉！今天穿什麼都好看。']]
+  ];
+  function gachaSet() {
+    var x = GX, z = GZ, i, M = '#C9A98A', C = '#F6EDE0', D = '#6E5535', f = z + 0.24;
+    box(x, 0, z, 0.52, 0.05, 0.46, D); box(x, 0.05, z, 0.54, 0.61, 0.48, M); box(x, 0.64, z, 0.57, 0.035, 0.51, D); box(x, 0.675, z, 0.5, 0.02, 0.44, C);
+    [-1, 1].forEach(function (a) { [-1, 1].forEach(function (b) { box(x + a * 0.255, 0.675, z + b * 0.225, 0.03, 0.56, 0.03, C); }); }); box(x, 1.225, z, 0.57, 0.045, 0.51, D); box(x, 1.27, z + 0.165, 0.57, 0.243, 0.18, '#F5EFE4'); box(x, 0.675, z - 0.225, 0.5, 0.55, 0.012, '#EFE3D2');
+    var cols = LUCK.map(function (q) { return q[1]; }); for (i = 0; i < 44; i++) { var lay = i < 16 ? 0 : i < 30 ? 1 : i < 40 ? 2 : 3, k = i - [0, 16, 30, 40][lay], nx = 4, px = (k % nx - 1.5) * 0.112 + (lay % 2) * 0.03 + Math.sin(i * 5.1) * 0.012, pz = (Math.floor(k / nx) - 1.5) * 0.102 + Math.sin(i * 3.3) * 0.012, py = 0.75 + lay * 0.092 + Math.sin(i * 2.3) * 0.012, c = cols[(i * 7) % cols.length];
+      px = Math.max(-0.185, Math.min(0.185, px)); var half = function (d, col) { var P = []; for (var h = 0; h <= 5; h++) { var g = h / 5 * Math.PI / 2; P.push(d < 0 ? [Math.sin(g) * 0.055, py - Math.cos(g) * 0.055] : [Math.cos(g) * 0.055, py + Math.sin(g) * 0.055]); } lathe(x + px, z + pz, P, col, 0, 16); }; half(-1, C); half(1, c); lathe(x + px, z + pz, [[0.057, py - 0.005], [0.057, py + 0.005]], c, 0, 16); }
+    // 正面：轉盤座、說明、取物口
+    pic(makeTex(cv(540, 610, function (g) { g.fillStyle = M; g.fillRect(0, 0, 540, 610); g.fillStyle = C; rr(g, 34, 22, 472, 366, 30); g.fill(); g.fillStyle = '#E9DAC5'; g.beginPath(); g.arc(270, 196, 122, 0, 6.3); g.fill(); g.strokeStyle = D; g.lineWidth = 5; g.stroke(); g.fillStyle = D; g.textAlign = 'center'; g.font = '600 30px "PingFang TC","Noto Sans TC",sans-serif'; g.fillText('一天', 86, 72); g.fillText('一次', 86, 108); g.fillText('轉一轉', 448, 78); g.font = '600 32px "PingFang TC","Noto Sans TC",sans-serif'; g.fillText('線上限定・現場沒有', 270, 366);
+      g.strokeStyle = D; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.arc(270, 196, 140, -0.95, -0.2); g.stroke(); g.beginPath(); g.moveTo(392, 168); g.lineTo(408, 170); g.lineTo(410, 152); g.stroke();
+      g.fillStyle = D; rr(g, 150, 408, 240, 170, 40); g.fill(); g.fillStyle = '#2F2419'; rr(g, 166, 424, 208, 138, 30); g.fill(); g.fillStyle = 'rgba(255,255,255,.10)'; rr(g, 166, 508, 208, 54, 26); g.fill(); })), [x, 0.355, f + 0.003], [0, 0, 1], 0.27, 0.305);
+    pic(makeTex(cv(1020, 435, function (g) { g.fillStyle = '#F5EFE4'; g.fillRect(0, 0, 1020, 435); g.textAlign = 'center'; g.textBaseline = 'middle'; var T = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif', E = '"Helvetica Neue",Arial,sans-serif';
+      g.fillStyle = '#86664A'; g.font = '700 104px ' + T; g.fillText('今日幸運色', 510, 92); g.fillStyle = '#A88B6D'; g.font = '600 42px ' + E; g.fillText('WANWAN SELECTED', 510, 184); g.fillStyle = '#DCC4AE'; g.fillRect(40, 232, 940, 3); g.fillStyle = '#A88B6D'; g.font = '700 66px ' + E; g.fillText('TURN YOUR COLOR', 510, 296); g.font = '500 40px ' + T; g.fillText('轉出今天的小幸運 ♡', 510, 376); })), [x, 1.3915, z + 0.258], [0, 0, 1], 0.285, 0.1215);
+    pic(makeTex(cv(250, 275, function (g) { g.clearRect(0, 0, 250, 275); g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(0, 0, 250, 275); g.fillStyle = 'rgba(255,255,255,.20)'; g.beginPath(); g.moveTo(30, 0); g.lineTo(82, 0); g.lineTo(22, 275); g.lineTo(-30, 275); g.fill(); g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.moveTo(104, 0); g.lineTo(122, 0); g.lineTo(62, 275); g.lineTo(44, 275); g.fill(); })), [x, 0.95, f - 0.002], [0, 0, 1], 0.24, 0.275);
+    pic(makeTex(cv(256, 256, function (g) { g.fillStyle = D; g.beginPath(); g.arc(128, 128, 116, 0, 6.3); g.fill(); g.fillStyle = '#8A6C47'; g.beginPath(); g.arc(128, 128, 100, 0, 6.3); g.fill(); g.fillStyle = C; rr(g, 28, 98, 200, 60, 30); g.fill(); g.fillStyle = M; g.beginPath(); g.arc(128, 128, 14, 0, 6.3); g.fill(); })), [x, 0.464, f + 0.02], [0, 0, 1], 0.095, 0.095); gHandle = signs[signs.length - 1];
+    pic(makeTex(cv(8, 8, function () { })), [x, -9, f + 0.05], [0, 0, 1], 0.06, 0.06); gCap = signs[signs.length - 1]; shade(x, z + 0.04, 0.42, 0.36);
+  }
+  function capSvg(c, open) {
+    var top = '<path d="M14 62a42 42 0 0 1 84 0z" fill="' + c + '"/><path d="M26 50a32 32 0 0 1 22-22" stroke="#fff" stroke-opacity=".6" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M12 58h88v8H12z" fill="' + c + '" stroke="rgba(74,63,53,.18)"/>', bot = '<path d="M14 66a42 42 0 0 0 84 0z" fill="#F6EDE0" stroke="rgba(74,63,53,.16)"/>';
+    return '<svg viewBox="0 0 112 124" aria-hidden="true"><ellipse cx="56" cy="112" rx="34" ry="5" fill="rgba(74,63,53,.12)"/>' + (open ? '<g class="g-slip"><rect x="34" y="30" width="44" height="52" rx="4" fill="#FFFDF8" stroke="#D9C7AE" stroke-width="1.5"/><circle cx="56" cy="47" r="8" fill="' + c + '" stroke="rgba(74,63,53,.25)"/><path d="M43 63h26" stroke="#CDB99C" stroke-width="3" stroke-linecap="round"/></g>' : '') + bot + '<g' + (open ? ' class="g-top" style="transform-origin:14px 62px"' : '') + '>' + top + '</g></svg>';
+  }
+  function gDay() { return new Date(Date.now() + 288e5).toISOString().slice(0, 10); } // 台灣時間的今天
+  function gLoad() { try { var o = JSON.parse(localStorage.getItem('ww_luck_color')); if (o && LUCK[o.i]) return o; } catch (e) { } return gMem; }
+  function gSave(o) { gMem = o; try { localStorage.setItem('ww_luck_color', JSON.stringify(o)); } catch (e) { } }
+  function gSee(q) { // 店裡有沒有這個顏色的現貨
+    var names = q[2].split(' '), ok = []; cards.forEach(function (c, n) { var p = c.p; if (!c.run || p.preorder === true || !(p.stock > 0)) return; if ((p.colors || []).some(function (k) { return names.indexOf(k) >= 0 && (p.sizes && p.sizes.length ? p.sizes : ['F']).some(function (z) { return getVariantStock(p, k, z) > 0 && !isPreorderVariant(p, k, z); }); })) ok.push(n); });
+    return ok.length ? ok[Math.floor(Math.random() * ok.length)] : -1;
+  }
+  function gachaPanel() {
+    var q = gach.q, st = gach.st, h = '<button class="s3-x" type="button" data-a="x" aria-label="關閉">✕</button><div class="s3-line" style="margin-bottom:6px"><b>遊戲區・今日幸運色</b></div>';
+    if (st === 'idle' || st === 'turn') h += '<div class="g-box">' + capSvg('#C9A98A') + '<div class="g-tx"><b>' + (st === 'turn' ? '喀啦喀啦…' : '轉出今天的小幸運 ♡') + '</b>' + (st === 'turn' ? '今天的顏色快掉出來了' : '每一次轉動，都是今天專屬的顏色。') + '</div></div><div class="s3-asks"><button type="button" class="main wide" data-a="gturn"' + (st === 'turn' ? ' disabled' : '') + '>轉一下</button></div>';
+    if (st === 'got') h += '<div class="g-box"><button type="button" class="g-cap" data-a="gpop" aria-label="打開扭蛋" style="background:none;padding:0">' + capSvg(q[1]) + '</button><div class="g-tx"><b>掉出來了！</b>點扭蛋把它打開</div></div><div class="s3-asks"><button type="button" class="main wide" data-a="gpop">打開扭蛋</button></div>';
+    if (st === 'open') h += '<div class="g-box g-open">' + capSvg(q[1], 1) + '<div class="g-tx"><b><i class="g-sw" style="background:' + q[1] + '"></i>' + q[0] + '</b>' + gach.tip + '</div></div><div class="s3-asks">' + (gach.see < 0 ? '<button type="button" class="main wide" data-a="x">繼續逛</button>' : '<button type="button" class="main" data-a="gsee">看這個顏色</button><button type="button" data-a="x">繼續逛</button>') + '</div>';
+    h += '<p class="g-note">' + (st === 'open' ? '今天轉過了，明天再來轉新的顏色' : '一天可以轉一次') + '<br>線上限定的小遊戲，現場沒有這台機器</p>';
+    var had = talkEl.contains(document.activeElement); talkEl.innerHTML = h; if (had) { var b = talkEl.querySelector('.main:not(:disabled)') || talkEl.querySelector('.s3-x'); b.focus({ preventScroll: true }); }
+  }
+  function openGacha() { // 走到扭蛋機前面，再打開面板
+    if (!inn()) { goIn(openGacha); return; } if (focus >= 0) unfocus(); if (talking) talk(false); hideHint(); gach = { st: 'idle', t0: null, aim: 1, q: null }; var gs = gLoad(); if (gs && gs.d === gDay()) { gach.st = 'open'; gach.q = LUCK[gs.i]; gach.tip = gach.q[3][gs.t] || gach.q[3][0]; gach.see = gSee(gach.q); } gHandle.r = [0.095, 0, 0]; gHandle.u = [0, 0.095, 0]; gachaPanel();
+    var W2 = canvas.clientWidth, H2 = canvas.clientHeight, side = W2 >= 900, top = side ? 1 : Math.max(0.2, 1 - talkEl.offsetHeight / H2), z = side ? -8.7 : -8.35, y = 1.3, d = z - GZ - 0.24, ty = side ? 0.8 : 0.8;
+    var cx = Math.min(GX, 1.32); glideTo({ x: cx, y: y, z: z, yaw: Math.atan2(GX - cx, z - GZ - 0.1) + (side ? Math.atan(Math.tan(fovY / 2) * W2 / H2 * 0.3) : 0), pitch: Math.max(-1.1, Math.atan2(ty - y, d) - Math.atan((side ? 0 : 0.92 - top) * Math.tan(fovY / 2))) });
+    var me = gach; glide.next = function () { if (gach !== me) return; talking = true; if (K) { K.hold = 1; K.text = ''; K.until = 0; } root.classList.add('talk'); dirty = true; var b = talkEl.querySelector('.main'); if (b) b.focus({ preventScroll: true }); };
+  }
+  function gachaTurn() {
+    if (!gach || !talking || gach.st !== 'idle') return; var was = gLoad(); if (was && was.d === gDay()) { openGacha(); return; }
+    var i; do i = Math.floor(Math.random() * LUCK.length); while (was && was.i === i); // 不會跟上一次同色
+    var q = LUCK[i], tp = Math.floor(Math.random() * q[3].length); gSave({ d: gDay(), i: i, t: tp }); gach.q = q; gach.tip = q[3][tp]; gach.see = gSee(q); gach.st = 'turn'; gach.t0 = 0; gCap.c[1] = -9;
+    if (gCap.tex) gl.deleteTexture(gCap.tex); gCap.tex = makeTex(cv(128, 128, function (g) { g.fillStyle = '#F6EDE0'; g.beginPath(); g.arc(64, 64, 58, 0, Math.PI); g.fill(); g.fillStyle = q[1]; g.beginPath(); g.arc(64, 64, 58, Math.PI, 0); g.fill(); g.fillRect(4, 58, 120, 10); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.arc(64, 64, 42, 3.5, 4.3); g.stroke(); })); gachaPanel();
+  }
+  function gachaPop() { if (!gach || gach.st !== 'got') return; gach.st = 'open'; gCap.c[1] = -9; dirty = true; gachaPanel(); }
+  function tickGacha(t) { // 轉盤一格一格轉，扭蛋從取物口滾出來
+    if (!gach.t0) gach.t0 = t; var e = (t - gach.t0) / (reduce ? 20 : 1), u = Math.min(1, e / 1300), st = u * 6, a = (Math.floor(st) + Math.min(1, (st % 1) * 1.8)) * Math.PI / 3; if (u >= 1) a = Math.PI * 2; var c = Math.cos(a) * 0.095, s = Math.sin(a) * 0.095;
+    gHandle.r = [c, -s, 0]; gHandle.u = [s, c, 0]; dirty = true;
+    if (e > 1250) { var v = Math.min(1, (e - 1250) / 620), b = v < 0.45 ? 0.228 - 0.068 * Math.pow(v / 0.45, 2) : 0.16 + Math.abs(Math.sin((v - 0.45) / 0.55 * Math.PI * 2)) * 0.035 * (1 - v), w = (1 - v) * 5; gCap.c[1] = b; gCap.c[2] = GZ + 0.255 + v * 0.02; gCap.r = [Math.cos(w) * 0.058, Math.sin(w) * 0.058, 0]; gCap.u = [-Math.sin(w) * 0.058, Math.cos(w) * 0.058, 0];
+      if (v >= 1) { gach.t0 = null; gach.st = 'got'; gachaPanel(); } }
+  }
+  function hitGacha(d) { if (!inn() || cam.z < GZ + 0.3 || d[2] >= 0) return false; var t = (GZ + 0.24 - cam.z) / d[2], x = cam.x + d[0] * t, y = cam.y + d[1] * t; return Math.abs(x - GX) < 0.33 && y > 0 && y < 1.55 && t * Math.hypot(d[0], d[1], d[2]) < 6; }
   function findClerk() { // 走到小店員面前，再打開對話
     if (!K || !inn() || focus >= 0) return; hideHint(); var P = [K.x, K.z], at = [K.x, K.z + 1.7];
     var near = Math.hypot(cam.x - K.x, cam.z - K.z) < 2 && K.show; if (near) at = [cam.x, cam.z];
@@ -944,13 +1016,14 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
   }
   function lineLink() { return document.querySelector('footer a[href*="lin.ee"],a[href*="lin.ee"],a[href*="line.me"]'); }
   function talk(on, line, extra) {
-    if (on === false) { talking = false; root.classList.remove('talk'); dirty = true; canvas.focus({ preventScroll: true }); return; }
+    if (on === false) { if (gach) { var gz = gach; gach = null; if (gCap) gCap.c[1] = -9; if (!glide && gz.aim) glideTo({ x: cam.x, y: EYE, z: cam.z, yaw: 0, pitch: -0.1 }, 400); } talking = false; root.classList.remove('talk'); dirty = true; canvas.focus({ preventScroll: true }); return; }
     if (!inn() || focus >= 0) return; if (!talking) K.wave = 1100; talking = true; K.hold = 1; K.text = ''; K.until = 0; hideHint(); root.classList.add('talk'); dirty = true;
     talkEl.innerHTML = '<button class="s3-x" type="button" data-a="x" aria-label="關閉">✕</button><div class="s3-line"><b>小店員</b>' + escapeHtml(line || '嗨！想找什麼呢？') + '</div><div class="s3-asks">' + (extra || '') +
-      '<button type="button" data-a="pick"' + (extra ? '' : ' class="main"') + '>幫我挑一件</button><button type="button" data-a="wx">今天穿什麼好</button><button type="button" data-a="nail">帶我看美甲區</button>' + (lineLink() ? '<button type="button" data-a="line">用 LINE 問店家</button>' : '') + '</div>';
+      '<button type="button" data-a="pick"' + (extra ? '' : ' class="main"') + '>幫我挑一件</button><button type="button" data-a="wx">今天穿什麼好</button><button type="button" data-a="nail">帶我看美甲區</button>' + (lineLink() ? '<button type="button" data-a="line">用 LINE 問店家</button>' : '') + '<button type="button" class="wide" data-a="gacha">轉今日幸運色</button></div>';
   }
   function ask(a) {
     if (a === 'x') { talk(false); return; }
+    if (a === 'gacha') { openGacha(); return; } if (a === 'gturn') { gachaTurn(); return; } if (a === 'gpop') { gachaPop(); return; } if (a === 'gsee') { var gs = gach && gach.see; if (gs >= 0) { gach.aim = 0; talk(false); setFocus(gs); sheetEl.insertAdjacentHTML('afterbegin', '<div class="s3-by">扭蛋幫你配的幸運色，點進去可以選顏色</div>'); } return; }
     if (a === 'line') { var l = lineLink(); if (l) window.open(l.href, '_blank', 'noopener'); return; }
     if (a === 'nail') { talk(false); glideTo({ x: 0.6, y: EYE, z: -9.9, yaw: 2.1, pitch: -0.18 }); return; }
     if (a.indexOf('zone:') === 0) { goZone(zonesOut.findIndex(function (z) { return z.key === a.slice(5); })); return; }
@@ -1108,7 +1181,7 @@ cards.forEach(function (c, i) { if (c.run) return; var g = i === focus ? 1 : 0; 
     var mv = fr ? 0 : Math.hypot(cam.x - ox, cam.z - oz);
     sway = Math.min(0.16, sway * Math.pow(0.9985, dt) + mv * 0.09); if (sway < 0.002) sway = 0;
     if (mv || oy !== cam.yaw || glide || sway) dirty = true;
-    if (K) tickClerk(t, dt);
+    if (K) tickClerk(t, dt); if (gach && gach.t0 !== null) tickGacha(t);
     var fo = !inn() || !entered; if (!fo && !glide) roam = true; if (findEl.fo !== fo) { findEl.fo = fo; findEl.classList.toggle('off', fo); doorEl.querySelector('span').textContent = fo ? '進店裡' : '出去看看'; }
     if (doorEl.ro !== roam) { doorEl.ro = roam; doorEl.classList.toggle('off', !roam); }
     // 看得到外面、而且外面有東西在動（雨、煙火、閃燈）才持續重畫，省電
@@ -1198,8 +1271,9 @@ cards.forEach(function (c, i) { if (c.run) return; var g = i === focus ? 1 : 0; 
   }
   function tap(px, py) {
     if (!inn()) { if (roam) tapOut(rayAt(px, py)); else goIn(); return; }
-    if (talking) { talk(false); return; }
-    var d = rayAt(px, py), i = pick(d); if (focus < 0 && hitClerk(d, i)) { talk(); return; }
+    var d = rayAt(px, py), i = pick(d), onG = i < 0 && focus < 0 && hitGacha(d); if (gach && onG) { if (gach.st === 'got') gachaPop(); else gachaTurn(); return; }
+    if (talking) { talk(false); return; } if (onG) { openGacha(); return; }
+    if (focus < 0 && hitClerk(d, i)) { talk(); return; }
     if (i >= 0) { if (i === focus) visit(cards[i].p.id); else setFocus(i); return; }
     if (focus >= 0) { unfocus(); return; }
     if (d[1] < -0.05) { var t = Math.min(-cam.y / d[1], 9), o = clampCam({ x: cam.x + d[0] * t, z: cam.z + d[2] * t }); hideHint(); glideTo({ x: o.x, z: o.z, y: EYE, pitch: -0.03 }); }
