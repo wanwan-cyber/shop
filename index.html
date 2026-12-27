@@ -549,6 +549,7 @@ main {
 .empty-state h3 { color: var(--text-soft); font-size: 15px; font-weight: 600; margin-bottom: 6px; }
 
 .empty-state p { font-size: 12px; }
+.retry-btn { margin-top: 16px; min-height: 44px; padding: 0 26px; border: none; border-radius: 22px; background: var(--wood); color: #fff; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; }
 
 /* ===== FOOTER ===== */
 .site-footer {
@@ -755,16 +756,19 @@ main {
   }
   .brand-addr { font-size: 9.5px; margin-top: 6px; }
   .brand { top: 4.5px; }
-  .search-box { top: -6.5px; }
-  .search-input { font-size: 13px; padding: 8px 12px 8px 32px; }
-  .search-icon { left: 10px; font-size: 12px; }
+  /* 搜尋框自己一行；字級 16px，iPhone 點下去才不會自動放大畫面 */
+  .header-inner { flex-wrap: wrap; }
+  .brand { margin-right: auto; }
+  .search-box { order: 9; flex: 0 0 100%; max-width: none; top: 0; margin-top: 2px; }
+  .search-input { font-size: 16px; padding: 7px 14px 7px 38px; height: 40px; }
+  .search-icon { left: 14px; font-size: 14px; }
   /* ★ v2.9.49 手機版 header 壓縮：icon 小一點、間距縮緊，塞得下 5 顆按鈕 */
   .site-header { padding: calc(10px + var(--safe-top)) 10px 10px; }
   .cart-btn-img { margin-bottom: 13px; }
   .cart-btn-label { font-size: 9.5px; letter-spacing: 0; }
   .header-inner { gap: 6px; }
   .cart-btn { width: 32px; height: 32px; font-size: 15px; }
-  .cat-bar-wrap { top: 66px; }
+  .cat-bar-wrap { top: calc(113px + var(--safe-top)); }
   /* 蝙蝠改到 header 下方漂浮，不蓋到按鈕 */
   #halloweenBats {
     top: 68px !important;
@@ -783,9 +787,10 @@ main {
   .brand-addr { font-size: 9px; }
   .header-inner { gap: 4px; }
   .cart-btn { width: 30px; height: 30px; }
-  .cat-bar-wrap { top: 64px; }
-  .search-input { padding: 7px 10px 7px 28px; font-size: 12px; }
+  .cat-bar-wrap { top: calc(109px + var(--safe-top)); }
 }
+
+@media (max-width: 350px) { .brand-name { font-size: 13px; letter-spacing: .5px; } .brand-addr { font-size: 8.5px; } }
 
 /* ============================================================
    ★ M3 商品詳情頁 + 購物車 bottom sheet
@@ -3436,9 +3441,9 @@ body.halloween-mode .product-card:active {
 
 /* ===== 🎄 聖誕裝飾（html 有 .xmas 才生效；日期與開關見頁尾 XMAS 設定） ===== */
 :root { --xmas-red: #B8423A; --xmas-green: #3E6B4F; --xmas-gold: #D9B45A; }
-.xmas .brand-name { position: relative; }
+.xmas .brand-name { position: relative; margin-left: 16px; }
 .xmas .brand-name::after {
-  content: ""; position: absolute; left: -9px; top: -13px; width: 24px; height: 20px;
+  content: ""; position: absolute; left: -19px; top: -10px; width: 24px; height: 20px;
   transform: rotate(-22deg); pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 40'%3E%3Cpath d='M6 30 C10 14 22 4 34 6 C40 7 44 14 42 22 C38 16 32 14 28 18 C24 22 22 28 22 30 Z' fill='%23B8423A'/%3E%3Crect x='3' y='27' width='26' height='9' rx='4.5' fill='%23FFFDFA' stroke='%23E9DFD2'/%3E%3Ccircle cx='42' cy='23' r='5' fill='%23FFFDFA' stroke='%23E9DFD2'/%3E%3C/svg%3E") no-repeat center / contain;
 }
@@ -3465,9 +3470,9 @@ body.halloween-mode .product-card:active {
 }
 
 /* ===== 🥂 跨年裝飾（html 有 .ny 才生效；日期與開關見頁尾 NY 設定） ===== */
-.ny .brand-name { position: relative; }
+.ny .brand-name { position: relative; margin-left: 16px; }
 .ny .brand-name::after {
-  content: ""; position: absolute; left: -8px; top: -15px; width: 18px; height: 22px;
+  content: ""; position: absolute; left: -19px; top: -9px; width: 18px; height: 22px;
   transform: rotate(-20deg); pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 44'%3E%3Cpath d='M4 40 L18 6 L32 40 Z' fill='%23D9B45A'/%3E%3Cpath d='M9.5 27 L26.5 27 M7 33.5 L29 33.5 M12.5 20 L23.5 20' stroke='%23FFFDFA' stroke-width='2.4'/%3E%3Cpath d='M2 40 Q18 45 34 40' stroke='%23C98B7A' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='18' cy='5' r='4.5' fill='%23C98B7A'/%3E%3C/svg%3E") no-repeat center/contain;
 }
@@ -3816,21 +3821,6 @@ function bannerSrcset(url) {
 // ============================================================
 // Mock 資料（開發用，接 Apps Script 後會替換）
 // ============================================================
-const MOCK_PRODUCTS = [
-  { id:'m1', name:'法式碎花洋裝', cat:'洋裝', price:1280, images:[], colors:['#F5D5B0','#E8B587'], sizes:['S','M','L'], stock:5, onlineShop:true },
-  { id:'m2', name:'奶油針織上衣', cat:'上衣', price:880, images:[], colors:['#FAF3EB','#D4C4A8'], sizes:['F'], stock:8, onlineShop:true },
-  { id:'m3', name:'高腰寬管褲', cat:'褲子', price:1180, images:[], colors:['#4A3F35','#8B6F47'], sizes:['S','M','L'], stock:3, onlineShop:true },
-  { id:'m4', name:'復古格紋短裙', cat:'裙子', price:980, images:[], colors:['#C88770','#7C6E5F'], sizes:['S','M'], stock:0, onlineShop:true },
-  { id:'m5', name:'羊毛混紡外套', cat:'外套', price:2480, images:[], colors:['#A68968','#4A3F35'], sizes:['M','L'], stock:2, onlineShop:true },
-  { id:'m6', name:'珍珠貝殼耳環', cat:'配件', price:380, images:[], colors:['#FAF3EB','#C9A84C'], sizes:['F'], stock:12, onlineShop:true },
-  { id:'m7', name:'絲質雪紡襯衫', cat:'上衣', price:1080, images:[], colors:['#F2D5B5','#E8B587','#D49768'], sizes:['S','M','L'], stock:6, onlineShop:true },
-  { id:'m8', name:'荷葉邊連身裙', cat:'洋裝', price:1580, images:[], colors:['#F5EBDD'], sizes:['S','M'], stock:0, onlineShop:true },
-  { id:'m9', name:'棉麻寬鬆長褲', cat:'褲子', price:1180, images:[], colors:['#A9998A','#7C6E5F'], sizes:['M','L'], stock:4, onlineShop:true },
-  { id:'m10', name:'簡約皮革腰帶', cat:'配件', price:580, images:[], colors:['#4A3F35','#8B6F47','#C9A84C'], sizes:['F'], stock:15, onlineShop:true },
-  { id:'m11', name:'百褶中長裙', cat:'裙子', price:1280, images:[], colors:['#7C6E5F','#4A3F35'], sizes:['S','M','L'], stock:7, onlineShop:true },
-  { id:'m12', name:'羊絨圓領毛衣', cat:'上衣', price:1680, images:[], colors:['#FAF3EB','#F5D5B0','#A68968'], sizes:['S','M','L'], stock:9, onlineShop:true },
-];
-
 // ============================================================
 // State
 // ============================================================
@@ -4220,7 +4210,7 @@ function getClipPromo(list) {
 }
 const SHIPPING_METHODS = [
   { id: 'store_pickup',       name: '到店自取', fee: 0,  desc: '新竹縣湖口鄉明德街210號｜營業時間內取貨' },
-  { id: 'convenience_store',  name: '7-11 / 全家 / 萊爾富 店到店', fee: 60, desc: '寄達您指定的超商門市，需填店號 + 店名' },
+  { id: 'convenience_store',  name: '7-11 / 全家 / 萊爾富 店到店', fee: 60, desc: '寄到您指定的超商，寫店名或地點就可以，不用查店號' },
   { id: 'post_office',        name: '郵局包裹', fee: 80, desc: '郵局普通/快捷包裹，需填地址' },
 ];
 // 訂單暫存（送單成功後保留給成功頁用）
@@ -4229,7 +4219,7 @@ let lastOrder = null;
 let checkoutShipping = 'store_pickup';
 
 // ============================================================
-// 載入商品（先嘗試 Apps Script，失敗回退到 mock）
+// 載入商品（連不上時請客人重試）
 // ============================================================
 // ⏱ 帶超時的 fetch 包裝：Apps Script 若掛掉/卡住，超過 15 秒就終止並拋錯
 // 避免客人看到「永遠轉圈圈」的無回應體驗
@@ -4251,14 +4241,20 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
 const PRODUCTS_CACHE_KEY = 'shop_products_cache_v1';
 const PRODUCTS_CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
 
+// 連不上伺服器又沒有記住的清單 → 請客人重試（不顯示任何假商品）
+function productsFailed() {
+  window._productsFailed = true;
+  render();
+}
+function retryProducts() {
+  window._productsFailed = false;
+  render();
+  loadProducts().then(() => handleRoute());
+}
+
 async function loadProducts() {
   if (!APPS_SCRIPT_URL) {
-    // 還沒接 Apps Script
-    allProducts = MOCK_PRODUCTS;
-    window._productsLoadedOnce = true; // ★ v2.9.38
-    document.getElementById('demoBanner').style.display = 'block';
-    document.getElementById('demoBanner').innerHTML = '<strong>⚠️ 展示模式</strong>：目前顯示範例商品，實際商品資料串接中';
-    render();
+    productsFailed();
     return;
   }
   // ⚡ 熟客秒開：先顯示手機上記住的上次商品清單（24 小時內），背景再換成最新
@@ -4288,12 +4284,8 @@ async function loadProducts() {
     }
   } catch (err) {
     if (cachedJson) { console.warn('更新商品失敗，先沿用上次的清單', err); return; }
-    console.warn('無法載入商品，改用 mock 資料', err);
-    allProducts = MOCK_PRODUCTS;
-    window._productsLoadedOnce = true; // ★ v2.9.38
-    document.getElementById('demoBanner').style.display = 'block';
-    document.getElementById('demoBanner').innerHTML = '<strong>⚠️ 展示模式</strong>：無法連線到伺服器，顯示範例商品';
-    render();
+    console.warn('無法載入商品', err);
+    productsFailed();
   }
 }
 
@@ -5120,6 +5112,18 @@ function renderProducts() {
   const area = document.getElementById('productArea');
   const count = document.getElementById('resultCount');
 
+  if (window._productsFailed && allProducts.length === 0) {
+    count.innerHTML = '';
+    area.innerHTML = `
+      <div class="empty-state" role="alert">
+        <div class="icon">🧺</div>
+        <h3>商品暫時載入不了</h3>
+        <p>可能是網路不太穩，請再試一次</p>
+        <button type="button" class="retry-btn" onclick="retryProducts()">重新載入</button>
+      </div>`;
+    return;
+  }
+
   // ★ v2.9.38 商品還沒載入完 → 顯示 loading 畫面而非「找不到商品」
   if (!window._productsLoadedOnce && allProducts.length === 0) {
     count.innerHTML = '';
@@ -5161,10 +5165,10 @@ function renderProducts() {
 
   count.innerHTML = `共 <strong>${list.length}</strong> 件商品`;
 
-  area.innerHTML = `<div class="product-grid">${list.map(p => cardHtml(p)).join('')}</div>`;
+  area.innerHTML = `<div class="product-grid">${list.map((p, n) => cardHtml(p, n)).join('')}</div>`;
 }
 
-function cardHtml(p) {
+function cardHtml(p, n) {
   const isPreorder = p.preorder === true;
   const soldOut = isPreorder ? false : (p.stock || 0) <= 0;
   // ★ v2.9.43 多張圖輪播（左右滑動 / 箭頭）
@@ -5179,7 +5183,7 @@ function cardHtml(p) {
     // 多張 → scroll container，可左右滑動；桌機 hover 顯示箭頭
     const slides = allImgs.map((u, i) => `
       <div class="card-slide" onclick="openProduct('${p.id}')">
-        <img src="${thumb(u)}" alt="${escapeAttr(p.name)} ${i+1}" loading="${i===0?'eager':'lazy'}" draggable="false">
+        <img src="${thumb(u)}" alt="${escapeAttr(p.name)} ${i+1}" loading="${i===0 && n<4?'eager':'lazy'}" draggable="false">
       </div>
     `).join('');
     const dots = allImgs.map((_, i) => `<span class="card-dot ${i===0?'active':''}"></span>`).join('');
@@ -5368,6 +5372,8 @@ function handleRoute() {
       showDetail(product);
       detailEl.classList.add('active');
       window.scrollTo({ top: 0, behavior: 'instant' });
+    } else if (window._productsFailed && allProducts.length === 0) {
+      listEl.classList.remove('hidden'); // 連不上：留著網址，重新載入後直接開這件商品
     } else {
       location.hash = '';
       toast('商品已下架或不存在');
@@ -6363,6 +6369,13 @@ function renderCheckout() {
         <div class="shipping-extra" id="shippingExtra"></div>
       </div>
 
+      <!-- 付款方式 -->
+      <div class="form-section">
+        <div class="form-section-title">💳 付款方式</div>
+        <div style="font-size:14px;line-height:1.7;color:var(--text);"><strong>LINE Pay 掃碼付款</strong></div>
+        <div class="form-hint" style="line-height:1.7;">訂單送出後會顯示收款碼，請在 24 小時內完成付款。<br>確認收款後，為您安排寄送或通知到店取貨。</div>
+      </div>
+
       <!-- 備註 -->
       <div class="form-section">
         <div class="form-section-title">📝 訂單備註<span style="font-weight:500;color:var(--text-mute);letter-spacing:0.5px;margin-left:6px;font-size:11px;">選填</span></div>
@@ -6922,7 +6935,7 @@ function renderSuccess() {
       </div>
       <div class="step-item">
         <div class="step-num">3</div>
-        <div class="step-text">付款截圖 <strong>+ 訂單編號 ${escapeHtml(o.orderNo)}</strong>${(o.shippingMethod === 'convenience_store' && !o.cvsStoreCode) ? ' <strong>+ 想寄的超商門市（店號店名）</strong>' : ''} 傳給 LINE 客服</div>
+        <div class="step-text">付款截圖 <strong>+ 訂單編號 ${escapeHtml(o.orderNo)}</strong>${(o.shippingMethod === 'convenience_store' && !o.cvsStoreCode) ? ' <strong>+ 想寄的超商門市（店名或地點）</strong>' : ''} 傳給 LINE 客服</div>
       </div>
       <div class="step-item">
         <div class="step-num">4</div>
