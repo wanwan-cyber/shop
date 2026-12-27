@@ -34,6 +34,7 @@
     '.s3-wx{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top,0px));height:44px;padding:0 15px;border-radius:22px;background:rgba(255,253,250,.94);box-shadow:0 2px 10px rgba(74,63,53,.16);display:flex;flex-direction:column;justify-content:center;text-align:right;line-height:1.25}.s3-wx b{font-size:14px;font-weight:600}.s3-wx small{font-size:10px;color:#6B5D4F}' +
     '.s3-count{margin:4px 0 10px;font-size:13px;color:#6B5D4F}' +
     '.s3-chips{position:absolute;left:0;right:0;bottom:0;padding:12px 14px calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;transition:transform .3s,opacity .3s}' +
+    '.s3-music{position:absolute!important;right:14px;top:calc(68px + env(safe-area-inset-top,0px));height:44px;padding:0 15px 0 12px!important;border-radius:22px;background:rgba(255,253,250,.94)!important;box-shadow:0 2px 10px rgba(74,63,53,.16);display:flex;align-items:center;gap:6px;font-size:14px!important;white-space:nowrap}.s3-music svg{width:18px;height:18px;display:block}.s3-music[aria-pressed=true]{background:#6E5535!important;color:#FFFDFA!important}.s3-mm{position:absolute;right:14px;top:calc(118px + env(safe-area-inset-top,0px));width:168px;padding:6px;border-radius:18px;background:#FFFDFA;box-shadow:0 6px 22px rgba(74,63,53,.26);display:none;z-index:3}.s3-mm.on{display:block}.s3-mm button{display:flex;align-items:center;justify-content:space-between;width:100%;height:44px;padding:0 12px;border-radius:12px;background:none;font-size:15px;text-align:left;color:#4A3F35}.s3-mm button[aria-pressed=true]{background:#F3E8DA;font-weight:600}.s3-mm .m-off{margin-top:4px;border-top:1px solid #EADFD2;border-radius:0 0 12px 12px;color:#6B5D4F}#store3d.peek .s3-mm{display:none}#store3d.peek .s3-music{opacity:0;visibility:hidden;pointer-events:none}' +
     '.s3-chips::-webkit-scrollbar{display:none}' +
     '.s3-chips button{flex:0 0 auto;height:44px;padding:0 17px;border-radius:22px;background:rgba(255,253,250,.94);font-size:15px;box-shadow:0 2px 10px rgba(74,63,53,.16)}' +
     '.s3-chips button.on{background:#6E5535;color:#FFFDFA}' +
@@ -70,12 +71,15 @@
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', '3D 逛店');
     root.innerHTML = '<canvas tabindex="0" aria-label="3D 店面，可用方向鍵走動"></canvas>' +
       '<button class="s3-exit" type="button">‹ 離開店面</button>' +
-      '<div class="s3-wx" style="display:none"></div><div class="s3-hint"></div><button class="s3-say" type="button"></button><button class="s3-find off" type="button" aria-label="找店員"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#F1E3D0"/><path d="M8 36V19a12 12 0 0 1 24 0v17z" fill="#6A4636"/><ellipse cx="20" cy="22" rx="9.4" ry="9" fill="#F7DECB"/><path d="M10 20c1-8 19-8 20 0-4 0-8-1.5-10-4-2 2.5-6 4-10 4z" fill="#6A4636"/><circle cx="16.200" cy="23" r="1.400" fill="#35231C"/><circle cx="23.800" cy="23" r="1.400" fill="#35231C"/><path d="M17.800 26.600q2.200 1.800 4.400 0" stroke="#A8543F" stroke-width="1.200" fill="none" stroke-linecap="round"/><circle cx="13.800" cy="25.800" r="1.500" fill="#F4B3A6"/><circle cx="26.200" cy="25.800" r="1.500" fill="#F4B3A6"/></svg><span>找店員</span></button><button class="s3-find s3-door off" type="button"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#F1E3D0"/><rect x="12.5" y="9" width="15" height="22" rx="1.5" fill="#6B5637"/><path d="M15 11.5h10v17H15z" fill="#CFE3EA"/><path d="M15 11.5l6.5 2.5v17L15 28.5z" fill="#8A7049"/><circle cx="19.8" cy="22" r="1" fill="#F1E3D0"/></svg><span>出去看看</span></button><div class="s3-chips"></div>' +
+      '<button class="s3-music" type="button" aria-pressed="false" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span>放音樂</span></button><div class="s3-mm" role="group" aria-label="選曲風"></div><div class="s3-wx" style="display:none"></div><div class="s3-hint"></div><button class="s3-say" type="button"></button><button class="s3-find off" type="button" aria-label="找店員"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#F1E3D0"/><path d="M8 36V19a12 12 0 0 1 24 0v17z" fill="#6A4636"/><ellipse cx="20" cy="22" rx="9.4" ry="9" fill="#F7DECB"/><path d="M10 20c1-8 19-8 20 0-4 0-8-1.5-10-4-2 2.5-6 4-10 4z" fill="#6A4636"/><circle cx="16.200" cy="23" r="1.400" fill="#35231C"/><circle cx="23.800" cy="23" r="1.400" fill="#35231C"/><path d="M17.800 26.600q2.200 1.800 4.400 0" stroke="#A8543F" stroke-width="1.200" fill="none" stroke-linecap="round"/><circle cx="13.800" cy="25.800" r="1.500" fill="#F4B3A6"/><circle cx="26.200" cy="25.800" r="1.500" fill="#F4B3A6"/></svg><span>找店員</span></button><button class="s3-find s3-door off" type="button"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#F1E3D0"/><rect x="12.5" y="9" width="15" height="22" rx="1.5" fill="#6B5637"/><path d="M15 11.5h10v17H15z" fill="#CFE3EA"/><path d="M15 11.5l6.5 2.5v17L15 28.5z" fill="#8A7049"/><circle cx="19.8" cy="22" r="1" fill="#F1E3D0"/></svg><span>出去看看</span></button><div class="s3-chips"></div>' +
       '<div class="s3-sheet" aria-live="polite"></div><div class="s3-talk" aria-live="polite"></div><div class="s3-load">正在開店門…</div>';
     document.body.appendChild(root);
     canvas = root.querySelector('canvas'); wxEl = root.querySelector('.s3-wx'); chipsEl = root.querySelector('.s3-chips');
     hintEl = root.querySelector('.s3-hint'); sheetEl = root.querySelector('.s3-sheet'); loadEl = root.querySelector('.s3-load');
-    root.querySelector('.s3-exit').onclick = exit; sayEl = root.querySelector('.s3-say'); talkEl = root.querySelector('.s3-talk'); findEl = root.querySelector('.s3-find'); findEl.onclick = findClerk; doorEl = root.querySelector('.s3-door'); doorEl.onclick = function () { canvas.focus({ preventScroll: true }); if (inn()) goOut(); else goIn(); }; sayEl.onclick = function () { talk(); };
+    root.querySelector('.s3-exit').onclick = exit; root.querySelector('.s3-music').onclick = function () { var op = !root.querySelector('.s3-mm').classList.contains('on'); if (!mus.on) { mSet(true); op = true; } mMenu(op); };
+    root.querySelector('.s3-mm').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.m === 'off') { mSet(false); mMenu(false); root.querySelector('.s3-music').focus({ preventScroll: true }); } else mPick(b.dataset.m); };
+    root.addEventListener('pointerdown', function (e) { if (!e.target.closest('.s3-mm,.s3-music')) mMenu(false); }, true);
+    root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && root.querySelector('.s3-mm').classList.contains('on')) { e.stopPropagation(); mMenu(false); root.querySelector('.s3-music').focus({ preventScroll: true }); } }, true); sayEl = root.querySelector('.s3-say'); talkEl = root.querySelector('.s3-talk'); findEl = root.querySelector('.s3-find'); findEl.onclick = findClerk; doorEl = root.querySelector('.s3-door'); doorEl.onclick = function () { canvas.focus({ preventScroll: true }); if (inn()) goOut(); else goIn(); }; sayEl.onclick = function () { talk(); };
     talkEl.onclick = function (e) { var b = e.target.closest('button'); if (b) ask(b.dataset.a); };
     chipsEl.onclick = function (e) { var b = e.target.closest('button'); if (b) b.dataset.g ? openGacha() : goZone(+b.dataset.i); };
     sheetEl.onclick = function (e) {
@@ -974,6 +978,72 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
     var top = '<path d="M14 62a42 42 0 0 1 84 0z" fill="' + c + '"/><path d="M26 50a32 32 0 0 1 22-22" stroke="#fff" stroke-opacity=".6" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M12 58h88v8H12z" fill="' + c + '" stroke="rgba(74,63,53,.18)"/>', bot = '<path d="M14 66a42 42 0 0 0 84 0z" fill="#F6EDE0" stroke="rgba(74,63,53,.16)"/>';
     return '<svg viewBox="0 0 112 124" aria-hidden="true"><ellipse cx="56" cy="112" rx="34" ry="5" fill="rgba(74,63,53,.12)"/>' + (open ? '<g class="g-slip"><rect x="34" y="30" width="44" height="52" rx="4" fill="#FFFDF8" stroke="#D9C7AE" stroke-width="1.5"/><circle cx="56" cy="47" r="8" fill="' + c + '" stroke="rgba(74,63,53,.25)"/><path d="M43 63h26" stroke="#CDB99C" stroke-width="3" stroke-linecap="round"/></g>' : '') + bot + '<g' + (open ? ' class="g-top" style="transform-origin:14px 62px"' : '') + '>' + top + '</g></svg>';
   }
+  // ── 店內音樂：自己編的八小節，瀏覽器現場合成，不用下載音檔 ──
+  var mus = { on: false, ctx: null, out: null, bus: null, st: 'cafe', bar: 0, next: 0, timer: 0, off: 0 }, BT = 60 / 76;
+  var MCH = [[41, 57, 60, 64, 67], [38, 57, 60, 64, 65], [43, 58, 62, 65, 69], [36, 58, 62, 65, 67], [45, 55, 60, 64, 67], [38, 57, 60, 64, 65], [46, 57, 60, 62, 65], [36, 58, 62, 65, 67]];
+  var MEL = [[[0, 72, 1.5], [1.5, 76, 0.5], [2, 79, 2]], [[0.5, 77, 0.5], [1, 76, 1], [2, 72, 2]], [[0, 74, 1], [1, 77, 1], [2, 79, 2]], [[1, 74, 1], [2, 72, 2]], [[0, 76, 1.5], [1.5, 79, 0.5], [2, 84, 2]], [[0.5, 81, 0.5], [1, 79, 1], [2, 77, 2]], [[0, 74, 1], [1, 77, 1], [2, 81, 2]], [[0, 79, 3]]];
+  function mNote(c, out, t, m, len, v, soft) { // 柔和的電鋼琴音色
+    var fq = 440 * Math.pow(2, (m - 69) / 12), g = c.createGain(), end = t + len + 0.9; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + (soft ? 0.03 : 0.012)); g.gain.exponentialRampToValueAtTime(v * 0.35, t + len); g.gain.exponentialRampToValueAtTime(0.0001, end); g.connect(out);
+    [[1, 1, 'sine'], [2, soft ? 0.12 : 0.22, 'sine'], [1.003, 0.25, 'triangle']].forEach(function (p) { var o = c.createOscillator(), h = c.createGain(); o.type = p[2]; o.frequency.value = fq * p[0]; h.gain.value = p[1]; o.connect(h); h.connect(g); o.start(t); o.stop(end); });
+  }
+  function mBar(c, out, n, t) { // 排一小節
+    var b = n % 8, ps = Math.floor(n / 8) % 3, ch = MCH[b]; mNote(c, out, t, ch[0], BT * 1.6, 0.17, 1); mNote(c, out, t + BT * 2.5, ch[0] + 12, BT * 0.9, 0.08, 1);
+    for (var i = 1; i < 5; i++) { mNote(c, out, t + i * 0.018, ch[i], BT * 1.8, 0.06, 1); mNote(c, out, t + BT * (ps === 1 ? 2.5 : 2) + i * 0.014, ch[i], BT * 1.2, 0.042, 1); }
+    if (ps) MEL[b].forEach(function (q, k) { if (ps === 2 && k === 1) return; mNote(c, out, t + q[0] * BT, q[1], q[2] * BT * 0.9, 0.085); });
+    else if (b % 2) mNote(c, out, t + BT * 3, ch[4] + 12, BT, 0.045);
+  }
+  function mHit(c, out, t, m, v, dec, parts) { // 撥弦、音樂盒：敲一下就慢慢消失
+    var fq = 440 * Math.pow(2, (m - 69) / 12); parts.forEach(function (p) { var o = c.createOscillator(), g = c.createGain(), d = dec * p[2]; o.type = p[3] || 'sine'; o.frequency.value = fq * p[0]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * p[1], t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.02); });
+  }
+  function mNz(c, out, t, v, dec, fq) { // 沙鈴、刷子鼓
+    if (!c.s3nz) { var b = c.createBuffer(1, c.sampleRate / 2, c.sampleRate), a = b.getChannelData(0); for (var i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; c.s3nz = b; }
+    var n = c.createBufferSource(), h = c.createBiquadFilter(), g = c.createGain(); n.buffer = c.s3nz; h.type = 'bandpass'; h.frequency.value = fq; h.Q.value = 0.8; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dec); n.connect(h); h.connect(g); g.connect(out); n.start(t, Math.random() * 0.2); n.stop(t + dec);
+  }
+  function mKick(c, out, t, v) { var o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.09); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.25); }
+  var PLK = [[1, 1, 1, 'triangle'], [2, 0.3, 0.5], [3, 0.1, 0.3]], MRB = [[1, 1, 1], [4, 0.18, 0.25]], BOX = [[1, 1, 1], [2, 0.28, 0.7], [5.4, 0.1, 0.18]];
+  var POP = [[48, 60, 64, 67, 72], [43, 59, 62, 67, 71], [45, 60, 64, 69, 72], [41, 60, 65, 69, 72], [48, 60, 64, 67, 72], [40, 59, 64, 67, 71], [41, 60, 65, 69, 72], [43, 59, 62, 67, 71]];
+  var POM = [[[0, 76, 1], [1, 79, 1], [2.5, 76, 0.5], [3, 74, 1]], [[0, 74, 1], [1.5, 71, 1], [3, 74, 1]], [[0, 72, 1], [1, 76, 1], [2.5, 81, 1]], [[0, 79, 1], [1.5, 77, 1], [3, 72, 1]], [[0, 76, 1], [1, 79, 1], [2.5, 84, 1]], [[0, 83, 1], [1.5, 79, 1], [3, 76, 1]], [[0, 77, 1], [1, 81, 1], [2.5, 79, 0.5], [3, 77, 1]], [[0, 74, 1], [1.5, 79, 1]]];
+  var BXC = [[67, 74, 79, 83], [64, 71, 76, 79], [60, 67, 72, 76], [62, 69, 74, 78], [67, 74, 79, 83], [59, 66, 74, 78], [60, 67, 76, 79], [62, 69, 74, 78]];
+  var BXM = [[[0, 86], [2, 83]], [[0, 88], [1, 86], [2, 83]], [[0, 84], [2, 88]], [[0, 86]], [[0, 91], [2, 90]], [[0, 86], [1, 83], [2, 86]], [[0, 88], [1, 86], [2, 84]], [[0, 81]]];
+  var NTC = [[38, 53, 57, 60, 64], [43, 53, 57, 59, 64], [36, 52, 55, 59, 62], [45, 55, 60, 61, 64], [38, 53, 57, 60, 64], [43, 53, 57, 59, 64], [40, 55, 59, 62, 66], [45, 55, 59, 61, 64]];
+  var NTM = [[[1.5, 69, 0.5], [2, 72, 1.5]], [[1, 71, 1], [2.66, 69, 1]], [[1.5, 67, 0.5], [2, 71, 1.5]], [[2, 69, 1.5]], [[0.66, 74, 1], [2, 72, 1.5]], [[1, 71, 0.6], [1.66, 69, 0.3], [2, 67, 1.5]], [[1.5, 66, 0.5], [2, 71, 1.5]], [[2, 69, 1.5]]];
+  var STY = {
+    cafe: { n: '咖啡廳', bt: BT, k: 4, lp: 2600, wet: 0.22, v: 1, bar: mBar },
+    pop: { n: '輕快', bt: 60 / 108, k: 4, lp: 5200, wet: 0.1, v: 1.8, bar: function (c, o, n, t) {
+      var B = 60 / 108, b = n % 8, ps = Math.floor(n / 8) % 3, ch = POP[b], i; mHit(c, o, t, ch[0], 0.2, 0.7, PLK); mHit(c, o, t + 2 * B, ch[0] + 7, 0.13, 0.6, PLK);
+      [0, 1, 1.5, 2.5, 3].forEach(function (q, k) { for (i = 1; i < 5; i++) mHit(c, o, t + q * B + (k % 2 ? 4 - i : i) * 0.011, ch[i], k ? 0.045 : 0.06, 0.42, PLK); });
+      for (i = 0; i < 8; i++) mNz(c, o, t + i * B / 2, i % 4 === 2 ? 0.05 : 0.02, 0.06, 6500); if (ps) POM[b].forEach(function (q, k) { if (ps === 2 && k === 1) return; mHit(c, o, t + q[0] * B, q[1], 0.15, 0.6, MRB); }); } },
+    box: { n: '音樂盒', bt: 60 / 92, k: 3, lp: 7000, wet: 0.3, v: 1.45, bar: function (c, o, n, t) {
+      var B = 60 / 92, b = n % 8, ps = Math.floor(n / 8) % 3, ch = BXC[b]; [0, 1, 2, 3, 2, 1].forEach(function (k, i) { mHit(c, o, t + i * B / 2, ch[k], i ? 0.055 : 0.1, 1.5, BOX); }); if (ps) BXM[b].forEach(function (q, k) { mHit(c, o, t + q[0] * B, q[1], 0.12, 1.9, BOX); if (ps === 2 && !k) mHit(c, o, t + q[0] * B + 0.012, q[1] - 12, 0.06, 1.6, BOX); }); } },
+    night: { n: '夜晚', bt: 60 / 70, k: 4, lp: 1700, wet: 0.26, v: 1, bar: function (c, o, n, t) {
+      var B = 60 / 70, b = n % 8, ps = Math.floor(n / 8) % 3, ch = NTC[b], i; mNote(c, o, t, ch[0], B * 1.4, 0.17, 1); mNote(c, o, t + 2.66 * B, ch[0] + 12, B * 0.8, 0.08, 1); for (i = 1; i < 5; i++) mNote(c, o, t + i * 0.024, ch[i], B * 2.6, 0.06, 1);
+      mKick(c, o, t, 0.26); mKick(c, o, t + 2.66 * B, 0.17); mNz(c, o, t + B, 0.1, 0.16, 1900); mNz(c, o, t + 3 * B, 0.1, 0.16, 1900); for (i = 0; i < 4; i++) { mNz(c, o, t + i * B, 0.05, 0.05, 5000); mNz(c, o, t + (i + 0.66) * B, 0.03, 0.04, 5000); }
+      if (ps) NTM[b].forEach(function (q) { mNote(c, o, t + q[0] * B, q[1] + (ps === 2 ? 12 : 0), q[2] * B * 0.9, ps === 2 ? 0.06 : 0.085); }); } }
+  };
+  function mChain(c, id, dest) { // 每種曲風自己的音色和空間感
+    var S = STY[id], g = c.createGain(), lp = c.createBiquadFilter(), d = c.createDelay(1), fb = c.createGain(), w = c.createGain(); lp.type = 'lowpass'; lp.frequency.value = S.lp; d.delayTime.value = S.bt * 0.75; fb.gain.value = 0.28; w.gain.value = S.wet; g.gain.value = S.v;
+    lp.connect(g); lp.connect(d); d.connect(fb); fb.connect(d); d.connect(w); w.connect(g); g.connect(dest); return { i: lp, g: g.gain, end: function () { g.disconnect(); fb.disconnect(); } };
+  }
+  function mTick() { var c = mus.ctx, S = STY[mus.st]; if (c.state !== 'running') return; if (!mus.bus) mus.bus = mChain(c, mus.st, mus.out); if (mus.next < c.currentTime) mus.next = c.currentTime + 0.12; while (mus.next < c.currentTime + 1.6) { S.bar(c, mus.bus.i, mus.bar++, mus.next); mus.next += S.bt * S.k; } }
+  function mPick(id) { // 換曲風：舊的淡出，新的從頭開始
+    if (!STY[id]) return; var c = mus.ctx, o = mus.bus; if (id !== mus.st) { mus.st = id; try { localStorage.setItem('ww_music', id); } catch (e) { } if (o) { var t = c.currentTime; o.g.setValueAtTime(o.g.value, t); o.g.linearRampToValueAtTime(0, t + 0.35); setTimeout(o.end, 900); mus.bus = null; } mus.bar = 0; mus.next = c ? c.currentTime + 0.3 : 0; }
+    if (mus.on) { mTick(); mShow(); } else mSet(true);
+  }
+  function mShow() { // 按鈕和選單的樣子
+    var b = root.querySelector('.s3-music'); b.setAttribute('aria-pressed', mus.on); b.querySelector('span').textContent = mus.on ? STY[mus.st].n : '放音樂'; b.setAttribute('aria-label', mus.on ? '店內音樂：' + STY[mus.st].n + '，換曲風' : '放店內音樂');
+    var m = root.querySelector('.s3-mm'); if (!m.firstChild) m.innerHTML = Object.keys(STY).map(function (k) { return '<button type="button" data-m="' + k + '"><span>' + STY[k].n + '</span><i aria-hidden="true" style="font-style:normal"></i></button>'; }).join('') + '<button type="button" class="m-off" data-m="off">關掉音樂</button>';
+    m.querySelectorAll('[data-m]').forEach(function (x) { if (x.dataset.m === 'off') return; var on = mus.on && x.dataset.m === mus.st; x.setAttribute('aria-pressed', on); x.querySelector('i').textContent = on ? '♪' : ''; });
+  }
+  function mMenu(op) { root.querySelector('.s3-mm').classList.toggle('on', op); root.querySelector('.s3-music').setAttribute('aria-expanded', op); }
+  function mPlay() { // 該不該出聲：開著、在店裡、畫面在前面
+    var go = mus.on && active && !document.hidden, c = mus.ctx; if (!c) return; clearTimeout(mus.off); clearInterval(mus.timer); mus.timer = 0; var g = mus.out.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+    if (go) { g.linearRampToValueAtTime(0.8, t + 1.2); var r = c.resume(); if (r && r.then) r.then(mTick, function () { }); mus.timer = setInterval(mTick, 300); mTick(); }
+    else { g.linearRampToValueAtTime(0, t + 0.35); mus.off = setTimeout(function () { c.suspend(); }, 420); }
+  }
+  function mSet(on) {
+    if (on && !mus.ctx) { var A = window.AudioContext || window.webkitAudioContext; if (!A) { root.querySelector('.s3-music').style.display = 'none'; return; } try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { } mus.ctx = new A(); mus.out = mus.ctx.createGain(); mus.out.gain.value = 0; mus.out.connect(mus.ctx.destination); try { var sv = localStorage.getItem('ww_music'); if (STY[sv]) mus.st = sv; } catch (e) { } }
+    mus.on = on; mShow(); mPlay();
+  }
   function gDay() { return new Date(Date.now() + 288e5).toISOString().slice(0, 10); } // 台灣時間的今天
   function gLoad() { try { var o = JSON.parse(localStorage.getItem('ww_luck_color')); if (o && LUCK[o.i]) return o; } catch (e) { } return gMem; }
   function gSave(o) { gMem = o; try { localStorage.setItem('ww_luck_color', JSON.stringify(o)); } catch (e) { } }
@@ -1350,7 +1420,7 @@ cards.forEach(function (c, i) { if (c.run) return; var g = i === focus ? 1 : 0; 
     });
     window.addEventListener('keyup', function (e) { delete keys[e.key]; });
     window.addEventListener('blur', function () { keys = {}; });
-    document.addEventListener('visibilitychange', function () { cancelAnimationFrame(raf); raf = 0; if (!document.hidden && active) start(); });
+    document.addEventListener('visibilitychange', function () { cancelAnimationFrame(raf); raf = 0; if (!document.hidden && active) start(); mPlay(); });
   }
   function showHint() { var co = matchMedia('(pointer:coarse)').matches; hintEl.innerHTML = !inn() && roam ? (co ? '左右滑：轉頭　上下滑：走動' : '左右拖曳：轉頭　滾輪：走動') + '<br>點地上：走過去　點店面：回店裡' : co ? '左右滑：轉頭　上下滑：走動<br>點衣服：翻衣架、看細節' : '左右拖曳：轉頭　滾輪：走動<br>點衣服：翻衣架、看細節'; hintEl.style.opacity = 1; }
   function hideHint() { hintEl.style.opacity = 0; }
@@ -1362,7 +1432,7 @@ cards.forEach(function (c, i) { if (c.run) return; var g = i === focus ? 1 : 0; 
     if (active) return;
     if (!root) buildDom();
     if (!gl && !initGL()) { location.hash = ''; if (typeof toast === 'function') toast('這台裝置不支援 3D 逛店，請直接看商品列表'); return; }
-    active = true; loadWx(); clearInterval(envTimer); envTimer = setInterval(loadWx, 6e5); root.classList.add('on'); document.body.style.overflow = 'hidden'; hintEl.style.opacity = hintEl.innerHTML ? hintEl.style.opacity : 0;
+    active = true; mPlay(); loadWx(); clearInterval(envTimer); envTimer = setInterval(loadWx, 6e5); root.classList.add('on'); document.body.style.overflow = 'hidden'; hintEl.style.opacity = hintEl.innerHTML ? hintEl.style.opacity : 0;
     var tries = 0; clearTimeout(waitTimer);
     (function wait() {
       if (!active) return;
@@ -1373,9 +1443,9 @@ cards.forEach(function (c, i) { if (c.run) return; var g = i === focus ? 1 : 0; 
       if (!entered) { entered = true; setTimeout(function () { if (active && !inn() && !roam && !glide) goIn(); }, reduce ? 0 : 1700); if (typeof gaEvent === 'function') { try { gaEvent('store3d_enter', {}); } catch (e) { } } }
     })();
   }
-  function closeStore() { if (talking) talk(false); if (!active) return; active = false; clearInterval(envTimer); cancelAnimationFrame(raf); raf = 0; drag = null; keys = {}; velYaw = velWalk = 0; root.classList.remove('on'); document.body.style.overflow = ''; }
+  function closeStore() { if (talking) talk(false); if (!active) return; active = false; mPlay(); mMenu(false); clearInterval(envTimer); cancelAnimationFrame(raf); raf = 0; drag = null; keys = {}; velYaw = velWalk = 0; root.classList.remove('on'); document.body.style.overflow = ''; }
   function route() { if (location.hash.indexOf('#/product/') !== 0) window.Store3D.visiting = false; if (location.hash === '#/store') openStore(); else closeStore(); }
   window.addEventListener('hashchange', route);
-  window.Store3D = { route: route, visiting: false, _dbg: function () { return { cam: cam, L: L, n: cards.length, zones: zonesOut, focus: focus, runs: runs, cards: cards, queue: queue.length, loading: loading, setFocus: setFocus, goZone: goZone, clerk: K, spots: SPOTS, rects: rects, talk: talk, ask: ask }; } };
+  window.Store3D = { route: route, visiting: false, _dbg: function () { return { cam: cam, L: L, n: cards.length, zones: zonesOut, focus: focus, runs: runs, cards: cards, queue: queue.length, loading: loading, setFocus: setFocus, goZone: goZone, clerk: K, spots: SPOTS, rects: rects, mus: mus, STY: STY, mChain: mChain, talk: talk, ask: ask }; } };
   route();
 })();
