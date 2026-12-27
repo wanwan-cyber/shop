@@ -561,6 +561,18 @@ main {
 }
 
 .footer-inner { max-width: 1280px; margin: 0 auto; }
+/* ★ 退換貨說明 */
+.policy h2 { font-size: 16px; color: var(--wood); margin: 22px 0 6px; }
+.policy h2:first-child { margin-top: 0; }
+.policy p, .policy li { font-size: 14px; line-height: 1.8; color: var(--text); }
+.policy ol { padding-left: 20px; margin: 0; }
+.policy a { color: var(--wood); font-weight: 600; }
+.policy-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-size: 13px; color: var(--wood); text-decoration: underline; text-underline-offset: 3px; }
+.policy-fold summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--text); list-style: none; }
+.policy-fold summary::-webkit-details-marker { display: none; }
+.policy-fold summary::after { content: '看說明'; flex: none; font-size: 13px; color: var(--wood); text-decoration: underline; text-underline-offset: 3px; }
+.policy-fold[open] summary::after { content: '收起'; }
+.policy-fold .policy { padding-top: 12px; border-top: 1px solid var(--border); margin-top: 6px; }
 /* ★ 門市資訊 */
 .store-info { margin: 4px auto 26px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--text-soft); font-size: 13px; letter-spacing: 0.5px; }
 .store-info-addr { color: var(--text); }
@@ -3708,6 +3720,8 @@ body.halloween-mode .product-card:active {
   <section class="checkout-page" id="dressupPage"></section>
   <!-- 🎨 色彩心理測驗 (v2.9.48) -->
   <section class="checkout-page" id="colorTestPage"></section>
+  <!-- ↩️ 退換貨說明 -->
+  <section class="checkout-page" id="returnsPage"></section>
 </main>
 
 <!-- Loading overlay（送單時） -->
@@ -3760,6 +3774,7 @@ body.halloween-mode .product-card:active {
         📷 Instagram
       </a>
     </div>
+    <a class="policy-link" href="#/returns" style="margin-bottom:10px;">退換貨說明</a>
     <div class="footer-copy">© 2026 WanWan Selected · Made with 💛</div>
   </div>
 </footer>
@@ -5086,7 +5101,7 @@ function setCat(cat) {
   currentCat = cat;
   // ★ 修 bug：手動切回商品列表頁（避免在詳情/結帳/成功/我的訂單頁時點分類看不到反應）
   document.getElementById('pageList').classList.remove('hidden');
-  ['detailPage', 'checkoutPage', 'successPage', 'myOrdersPage', 'bodyCheckPage', 'dressupPage', 'colorTestPage'].forEach(id => {
+  ['detailPage', 'checkoutPage', 'successPage', 'myOrdersPage', 'bodyCheckPage', 'dressupPage', 'colorTestPage', 'returnsPage'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.remove('active');
   });
@@ -5318,7 +5333,7 @@ function clearAllFilters() {
   document.getElementById('searchInput').value = '';
   // ★ 修 bug：手動切回商品列表頁
   document.getElementById('pageList').classList.remove('hidden');
-  ['detailPage', 'checkoutPage', 'successPage', 'myOrdersPage', 'bodyCheckPage', 'dressupPage', 'colorTestPage'].forEach(id => {
+  ['detailPage', 'checkoutPage', 'successPage', 'myOrdersPage', 'bodyCheckPage', 'dressupPage', 'colorTestPage', 'returnsPage'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.remove('active');
   });
@@ -5334,6 +5349,28 @@ function clearAllFilters() {
 // ★ M3+M4 Hash Routing
 // ============================================================
 // 記住商品列表的捲動位置，從詳情頁返回時還原（避免每次都跳回最上面）
+// 退換貨說明：說明頁和結帳頁共用同一份文字，要改改這裡就好
+const RETURNS_HTML = `
+  <h2>七天鑑賞期</h2>
+  <p>網路訂單收到商品後 7 天內都可以退貨，不需要說明理由，退貨運費由我們負擔。鑑賞期是讓您在家看看、試穿，不是試用期喔。</p>
+  <h2>退貨方式</h2>
+  <ol>
+    <li>收到後 7 天內，用 <a href="https://lin.ee/8HCjq0w" target="_blank" rel="noopener">LINE</a> 告訴我們訂單編號和要退的商品。</li>
+    <li>我們會回覆您寄回的方式，也可以直接拿到店裡退。</li>
+    <li>請保持商品全新，連同吊牌、配件和包裝一起退回。</li>
+    <li>我們收到退貨或退貨通知後，15 天內退還款項。</li>
+  </ol>
+  <h2>想換尺寸或顏色</h2>
+  <p>收到後 7 天內可以換一次，有現貨才能換。換貨來回運費由您負擔，到店換免運費。</p>
+  <h2>收到瑕疵或寄錯</h2>
+  <p>請拍照用 LINE 傳給我們，由我們負擔運費幫您換新或退款。</p>
+  <h2>可能影響退款的情況</h2>
+  <p>商品有穿過、洗過、沾到彩妝或香水、剪掉吊牌等超過檢查需要的使用痕跡時，我們會依實際狀況跟您討論退款金額。</p>
+  <h2>不適用七天鑑賞期</h2>
+  <p>已拆封的個人衛生用品，例如化妝棉。</p>
+  <h2>預購商品</h2>
+  <p>同樣有七天鑑賞期，從收到商品那天開始算。</p>`;
+
 let listScrollY = 0;
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
@@ -5364,6 +5401,21 @@ function handleRoute() {
   successEl.classList.remove('active');
   if (myOrdersEl) myOrdersEl.classList.remove('active');
   if (bodyCheckEl) bodyCheckEl.classList.remove('active');
+
+  ['dressupPage', 'colorTestPage', 'returnsPage'].forEach(id => { const x = document.getElementById(id); if (x) x.classList.remove('active'); });
+
+  // ↩️ 退換貨說明
+  if (hash === '#/returns') {
+    const el = document.getElementById('returnsPage');
+    el.innerHTML = `
+      <button class="detail-back" onclick="history.length > 1 ? history.back() : (location.hash = '')">← 返回</button>
+      <h1 class="checkout-title">退換貨說明</h1>
+      <div class="form-section policy">${RETURNS_HTML}</div>`;
+    el.classList.add('active');
+    document.title = '退換貨說明 · WANWAN SELECTED';
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
 
   if (hash.startsWith('#/product/')) {
     const id = decodeURIComponent(hash.substring('#/product/'.length));
@@ -5705,6 +5757,7 @@ function renderDetail() {
             商品目前售完,歡迎透過 LINE 詢問補貨資訊
           </div>
         `}
+        <div style="margin-top:8px;text-align:center;"><a class="policy-link" href="#/returns">七天鑑賞期・退換貨說明</a></div>
       </div>
     </div>
   `;
@@ -6374,6 +6427,12 @@ function renderCheckout() {
         <div class="form-section-title">💳 付款方式</div>
         <div style="font-size:14px;line-height:1.7;color:var(--text);"><strong>LINE Pay 掃碼付款</strong></div>
         <div class="form-hint" style="line-height:1.7;">訂單送出後會顯示收款碼，請在 24 小時內完成付款。<br>確認收款後，為您安排寄送或通知到店取貨。</div>
+      </div>
+
+      <!-- 退換貨：在原地展開，填好的資料不會不見 -->
+      <div class="form-section">
+        <div class="form-section-title" style="margin-bottom:4px;">↩️ 退換貨</div>
+        <details class="policy-fold"><summary>收到後 7 天內可以退貨</summary><div class="policy">${RETURNS_HTML}</div></details>
       </div>
 
       <!-- 備註 -->
@@ -7468,7 +7527,7 @@ document.getElementById('searchInput').addEventListener('input', e => {
     // ★ 修 bug：搜尋時如果不在列表頁就切回來
     if (location.hash || document.getElementById('pageList').classList.contains('hidden')) {
       document.getElementById('pageList').classList.remove('hidden');
-      ['detailPage', 'checkoutPage', 'successPage', 'myOrdersPage', 'bodyCheckPage', 'dressupPage', 'colorTestPage'].forEach(id => {
+      ['detailPage', 'checkoutPage', 'successPage', 'myOrdersPage', 'bodyCheckPage', 'dressupPage', 'colorTestPage', 'returnsPage'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.remove('active');
       });
