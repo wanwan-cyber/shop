@@ -7932,6 +7932,10 @@ async function dressupAddAllToCart() {
 // ============================================================
 // 🎨 色彩心理測驗 (v2.9.48)
 // ============================================================
+// 從 3D 店裡點進測驗時，返回要回到店裡，不是商品列表
+function fromStore3D() { return !!(window.Store3D && Store3D.visiting); }
+function leaveTest() { location.hash = fromStore3D() ? '#/store' : ''; }
+
 function goColorTest() {
   if (location.hash.startsWith('#/colortest')) {
     renderColorTest();
@@ -8055,7 +8059,7 @@ function renderColorTest() {
   // === 步驟 1：選喜歡色 ===
   if (!likeInfo) {
     el.innerHTML = `
-      <button class="detail-back" onclick="location.hash=''">← 返回商店</button>
+      <button class="detail-back" onclick="leaveTest()">${fromStore3D() ? '← 回到店裡' : '← 返回商店'}</button>
       <div class="ct-hero">
         <div class="ct-hero-emoji">🎨</div>
         <h1 class="ct-hero-title">色彩心理測驗</h1>
@@ -8157,7 +8161,7 @@ function renderColorTest() {
 
     <div class="ct-actions">
       <button class="ct-btn ct-btn-outline" onclick="location.hash='#/colortest'">🔄 再測一次</button>
-      <button class="ct-btn ct-btn-primary" onclick="location.hash=''">🛍 回去逛逛</button>
+      <button class="ct-btn ct-btn-primary" onclick="leaveTest()">${fromStore3D() ? '🛍 回到店裡' : '🛍 回去逛逛'}</button>
     </div>
     <div class="ct-footer-note">※ 僅供趣味參考，色彩心理分析非醫療診斷</div>
   `;
@@ -8183,6 +8187,9 @@ function renderBodyCheck() {
     el.innerHTML = BC_TEMPLATE_HTML;
     initBodyCheck();
   }
+  const back = el.querySelector('.detail-back'), done = el.querySelector('.bc-action-btn.primary');
+  if (back) { back.setAttribute('onclick', 'leaveTest()'); back.textContent = fromStore3D() ? '← 回到店裡' : '← 返回'; }
+  if (done) done.textContent = fromStore3D() ? '回到店裡' : '回商品頁';
 }
 const BC_TEMPLATE_HTML = "    <button class=\"detail-back\" onclick=\"location.hash = ''\">\u2190 \u8fd4\u56de</button>\n    <h1 class=\"checkout-title\">\ud83d\udccf \u8eab\u578b\u8a3a\u65b7</h1>\n\n  <!-- === \u8f38\u5165\u9801 === -->\n  <div id=\"inputPage\">\n    <div class=\"page-hero\">\n      <div class=\"page-hero-icon\">\ud83d\udccf</div>\n      <h1>\u4f60\u7684\u8eab\u578b\u662f\u4ec0\u9ebc\uff1f</h1>\n      <p>\u586b 13 \u500b\u6578\u5b57\uff0c1 \u5206\u9418\u627e\u51fa\u6700\u9069\u5408\u4f60\u7684\u7a7f\u642d\u65b9\u5411</p>\n    </div>\n\n    <!-- \u5feb\u901f\u5c3a\u5bf8\u4f30\u7b97 -->\n    <div class=\"quick-size-card\">\n      <div class=\"quick-size-header\">\n        <div class=\"quick-size-title\">\u26a1 \u53ea\u60f3\u5feb\u901f\u770b\u8932\u5b50\u5c3a\u78bc\uff1f</div>\n        <div class=\"quick-size-sub\">\u91cf\u8170\u6700\u7d30\u7684\u5730\u65b9\u7e5e\u4e00\u5708\uff08<b>\u809a\u81cd\u4e0a 2-3 \u516c\u5206</b>\uff09</div>\n      </div>\n      <div class=\"quick-size-body\">\n        <div class=\"quick-size-input-wrap\">\n          <label>\u8170\u570d</label>\n          <input type=\"number\" inputmode=\"decimal\" step=\"0.1\" min=\"0\" max=\"200\"\n                 id=\"quickWaist\" placeholder=\"cm\" oninput=\"updateQuickSize()\">\n          <span class=\"quick-size-unit\">cm</span>\n        </div>\n        <div class=\"quick-size-result\" id=\"quickSizeResult\">\n          <div class=\"quick-size-hint\">\u8f38\u5165\u4f60\u7684\u8170\u570d</div>\n        </div>\n      </div>\n      <div class=\"quick-size-body quick-size-body-2\">\n        <div class=\"quick-size-input-wrap\">\n          <label>\u8eab\u9ad8</label>\n          <input type=\"number\" inputmode=\"decimal\" step=\"0.1\" min=\"0\" max=\"220\"\n                 id=\"quickHeight\" placeholder=\"cm\" oninput=\"updateQuickLength()\">\n          <span class=\"quick-size-unit\">cm</span>\n        </div>\n        <div class=\"quick-length-result\" id=\"quickLengthResult\">\n          <div class=\"quick-size-hint\">\u586b\u8eab\u9ad8\u770b\u8932\u9577</div>\n        </div>\n      </div>\n    </div>\n\n    <div class=\"section-divider\">\u6216\u505a\u5b8c\u6574\u8a3a\u65b7\uff08\u542b\u8eab\u578b\u3001\u7d30\u90e8\u5206\u6790\u3001\u7a7f\u642d\u5efa\u8b70\uff09</div>\n\n    <!-- 互動人形量身 -->\n    <div class=\"bc-figure-card\">\n      <div class=\"bc-figure-header\">\n        <span class=\"bc-figure-title\">✨ 點量身帶填數字</span>\n        <span class=\"bc-progress-badge\" id=\"bcProgress\">0 / 13</span>\n      </div>\n      <div class=\"bc-figure-wrap\">\n        <img class=\"bc-figure-img\" src=\"\" id=\"bcFigureImg\" alt=\"量身示意\" onload=\"this.dataset.loaded='1'\">\n        <svg class=\"bc-figure-svg\" id=\"bcFigureSvg\" viewBox=\"0 0 500 888\" xmlns=\"http://www.w3.org/2000/svg\">\n          <defs>\n            <filter id=\"bcGlow\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\">\n              <feGaussianBlur stdDeviation=\"3.5\"/>\n              <feMerge><feMergeNode/><feMergeNode/><feMergeNode in=\"SourceGraphic\"/></feMerge>\n            </filter>\n            <radialGradient id=\"bcAuraGrad\">\n              <stop offset=\"0%\" stop-color=\"#FFF9E8\" stop-opacity=\"0.75\"/>\n              <stop offset=\"35%\" stop-color=\"#F4D9A8\" stop-opacity=\"0.55\"/>\n              <stop offset=\"70%\" stop-color=\"#E8B587\" stop-opacity=\"0.22\"/>\n              <stop offset=\"100%\" stop-color=\"#E8B587\" stop-opacity=\"0\"/>\n            </radialGradient>\n            <filter id=\"bcGlowSoft\" x=\"-80%\" y=\"-80%\" width=\"260%\" height=\"260%\">\n              <feGaussianBlur stdDeviation=\"6\"/>\n              <feMerge><feMergeNode/><feMergeNode/><feMergeNode in=\"SourceGraphic\"/></feMerge>\n            </filter>\n            <linearGradient id=\"bcRingGold\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\">\n              <stop offset=\"0%\" stop-color=\"#D49768\"/>\n              <stop offset=\"50%\" stop-color=\"#F4D9A8\"/>\n              <stop offset=\"100%\" stop-color=\"#D49768\"/>\n            </linearGradient>\n          </defs>\n        </svg>\n      </div>\n      <div class=\"bc-figure-tip\">💡 <b>金色光環</b> = 已量、<b>虛線</b> = 待量 · 點下去填數字</div>\n    </div>\n\n    <!-- 隱藏 inputs（保留給現有計算代碼使用）-->\n    <div id=\"girthFields\" style=\"display:none;\"></div>\n    <div id=\"lengthFields\" style=\"display:none;\"></div>\n    <span class=\"count\" id=\"girthCount\" style=\"display:none;\">0/6</span>\n    <span class=\"count\" id=\"lengthCount\" style=\"display:none;\">0/7</span>\n\n    <!-- 量身 popup -->\n    <div class=\"bc-popup hidden\" id=\"bcPopup\" onclick=\"if(event.target===this)closeBcPopup()\">\n      <div class=\"bc-popup-card\">\n        <button class=\"bc-popup-close\" onclick=\"closeBcPopup()\" aria-label=\"關閉\">✕</button>\n        <div class=\"bc-popup-title\" id=\"bcPopupTitle\">—</div>\n        <div class=\"bc-popup-input-row\">\n          <input type=\"number\" inputmode=\"decimal\" step=\"0.1\" min=\"0\" max=\"300\" id=\"bcPopupInput\" placeholder=\"--\">\n          <span>cm</span>\n        </div>\n        <div class=\"bc-popup-hint\" id=\"bcPopupHint\">—</div>\n        <button class=\"bc-popup-btn\" onclick=\"saveBcInput()\">✨ 亮起來</button>\n      </div>\n    </div>\n\n    <button class=\"submit-btn\" id=\"submitBtn\" onclick=\"handleSubmit()\">\u958b\u59cb\u8a3a\u65b7</button>\n    <div class=\"form-error\" id=\"formError\"></div>\n  </div>\n\n  <!-- === \u7d50\u679c\u9801 === -->\n  <div id=\"resultPage\" class=\"hidden\">\n    <div class=\"result-hero\">\n      <div class=\"result-hero-badge\">\u4f60\u7684\u8eab\u578b</div>\n      <div class=\"result-hero-type\" id=\"resultType\">\u2014</div>\n      <div class=\"result-hero-subtitle\" id=\"resultSubtitle\">\u2014</div>\n      <div class=\"result-hero-desc\" id=\"resultDesc\">\u2014</div>\n    </div>\n\n    <div class=\"pants-card\">\n      <div class=\"pants-card-header\">\n        <div class=\"pants-card-title\">\ud83d\udc56 \u63a8\u85a6\u8932\u5b50\u5c3a\u78bc</div>\n        <div class=\"pants-card-size\" id=\"pantsSize\">\u2014</div>\n      </div>\n      <div class=\"pants-card-breakdown\" id=\"pantsBreakdown\"></div>\n\n      <div class=\"pants-length-section\">\n        <div class=\"pants-length-header\">\n          <div class=\"pants-length-title\">\ud83d\udccf \u9069\u5408\u8932\u9577</div>\n          <div class=\"pants-length-badge\" id=\"pantsLegType\">\u2014</div>\n        </div>\n        <div class=\"pants-length-tip\" id=\"pantsLengthTip\">\u2014</div>\n        <div class=\"pants-length-grid\" id=\"pantsLengthGrid\"></div>\n      </div>\n\n      <div class=\"pants-card-tryon\"><svg viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" width=\"22\" height=\"22\"><path d=\"M6 4 H26 L24.5 28 H18 L16 14 L14 28 H7.5 Z\"/><line x1=\"6\" y1=\"7.5\" x2=\"26\" y2=\"7.5\"/><rect x=\"14.6\" y=\"4.8\" width=\"2.8\" height=\"2.7\" rx=\"0.4\"/><line x1=\"16\" y1=\"8\" x2=\"16\" y2=\"13.5\"/><path d=\"M9 8 L11.5 12\"/><path d=\"M23 8 L20.5 12\"/></svg> \u5efa\u8b70<b>\u73fe\u5834\u8a66\u7a7f\u6700\u6e96</b>\u2014\u2014\u6bcf\u4ef6\u7248\u578b\u4e0d\u540c\uff0c\u6578\u5b57\u53ea\u662f\u53c3\u8003</div>\n      <div class=\"pants-card-hint\"><span class=\"pants-card-hint-badge\">+1</span> \u5982\u679c\u809a\u5b50\u6709\u9ede\u8089\u3001\u6216\u559c\u6b61\u5bec\u9b06\u7a7f\uff0c\u53ef\u4ee5\u518d\u8a66<b>\u5927 1 \u78bc</b></div>\n    </div>\n\n    <div class=\"detail-card\">\n      <div class=\"detail-card-title\">\ud83d\udcca \u7d30\u90e8\u5206\u6790</div>\n      <div id=\"detailRows\"></div>\n    </div>\n\n    <div class=\"suggestion-card\">\n      <div class=\"suggestion-card-title\">\ud83d\udca1 \u7a7f\u642d\u5efa\u8b70</div>\n      <ul class=\"suggestion-list\" id=\"suggestionList\"></ul>\n    </div>\n\n    <div class=\"raw-data\">\n      <div class=\"raw-data-title\">\u4f60\u586b\u7684\u6578\u64da</div>\n      <div class=\"raw-data-grid\" id=\"rawDataGrid\"></div>\n    </div>\n\n    <div class=\"bc-action-row\">\n      <button class=\"bc-action-btn secondary\" onclick=\"resetForm()\">\u91cd\u65b0\u586b\u5beb</button>\n      <button class=\"bc-action-btn primary\" onclick=\"handleBack()\">\u56de\u5546\u54c1\u9801</button>\n    </div>\n  </div>\n";
 
@@ -8917,7 +8924,7 @@ function resetForm() {
 }
 
 function handleBack() {
-  location.hash = '';
+  leaveTest();
 }
 
 // ============================================================
@@ -9268,7 +9275,7 @@ function initBodyCheck() {
   function load(cb) {
     if (window.Store3D) { cb(); return; }
     if (loading) return; loading = true;
-    var s = document.createElement('script'); s.src = './store3d.js?v=18';
+    var s = document.createElement('script'); s.src = './store3d.js?v=19';
     s.onload = function () { loading = false; cb(); };
     s.onerror = function () { loading = false; s.remove(); location.hash = ''; toast('3D 店面載入失敗，請再試一次'); };
     document.head.appendChild(s);
