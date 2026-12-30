@@ -3623,7 +3623,7 @@ body.halloween-mode .product-card:active {
     <!-- 🛍️ 3D 逛店入口 -->
     <button class="store-door" type="button" onclick="goStore3D()">
       <svg viewBox="0 0 132 104" aria-hidden="true"><path fill="#EBD9BF" d="M0 0h132v104H0z"/><path fill="#FBF4EA" d="M0 0h132L88 30H44z"/><path fill="#C9A67C" d="M0 104h132L88 70H44z"/><path fill="#DFC8A6" d="M44 30h44v40H44z"/><path fill="#A07C52" d="M57 42h18v28H57z"/><g stroke="#B08D4F" stroke-width="2"><path d="M2 25l38 14M130 25L92 39"/></g><path fill="#fff" d="M5 29l9 3v36l-9 5zM18 34l8 3v28l-8 4zM29 38l6 2v22l-6 3z"/><path fill="#D9B5A6" d="M127 29l-9 3v36l9 5z"/><path fill="#B9C0AE" d="M114 34l-8 3v28l8 4z"/><path fill="#8F7A63" d="M103 38l-6 2v22l6 3z"/><path stroke="#8B6F47" d="M66 0v14"/><path fill="#8B6F47" d="M58 21q8-14 16 0z"/><circle cx="66" cy="22" r="3" fill="#FFE9B8"/></svg>
-      <span><b>走進店裡逛逛</b><span>3D 店面，邊走邊看衣服</span></span>
+      <span id="storeDoorTx"><b>走進店裡逛逛</b><span>3D 店面，邊走邊看衣服</span></span>
     </button>
     <!-- ★ 雙11 選物日（JS 依日期自動顯示） -->
     <section class="d11" id="d11Promo" hidden>
@@ -9275,11 +9275,14 @@ function initBodyCheck() {
   function load(cb) {
     if (window.Store3D) { cb(); return; }
     if (loading) return; loading = true;
-    var s = document.createElement('script'); s.src = './store3d.js?v=20';
+    var s = document.createElement('script'); s.src = './store3d.js?v=21';
     s.onload = function () { loading = false; cb(); };
     s.onerror = function () { loading = false; s.remove(); location.hash = ''; toast('3D 店面載入失敗，請再試一次'); };
     document.head.appendChild(s);
   }
+  // 跨年倒數派對：12/31～1/1（台灣時間）入口換文案，過了自動換回來
+  var pn = Date.now(), pq = new URLSearchParams(location.search).get('pt'), p0 = Date.UTC(2026, 11, 31, 16); if (pq && location.hostname === 'localhost') pn = Date.parse(pq + '+08:00');
+  if (pn >= p0 - 864e5 && pn < p0 + 864e5) document.getElementById('storeDoorTx').innerHTML = '<b>跨年倒數派對</b><span>看煙火，領到店小禮</span>';
   window.goStore3D = function () { load(function () { location.hash = '#/store'; }); };
   function check() { if (location.hash === '#/store' && !window.Store3D) load(function () {}); }
   window.addEventListener('hashchange', check); check();
