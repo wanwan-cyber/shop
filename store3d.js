@@ -1114,7 +1114,7 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
   function gachaTurn() {
     if (!gach || !talking || gach.st !== 'idle') return; var was = gLoad(); if (was && was.d === gDay()) { openGacha(); return; }
     var i; do i = Math.floor(Math.random() * LUCK.length); while (was && was.i === i); // 不會跟上一次同色
-    var q = LUCK[i], tp = Math.floor(Math.random() * q[3].length); gSave({ d: gDay(), i: i, t: tp }); gach.q = q; gach.tip = q[3][tp]; gach.see = gSee(q); gach.st = 'turn'; gach.t0 = 0; gCap.c[1] = -9;
+    var q = LUCK[i], tp = Math.floor(Math.random() * q[3].length); gSave({ d: gDay(), i: i, t: tp }); tally('gacha'); gach.q = q; gach.tip = q[3][tp]; gach.see = gSee(q); gach.st = 'turn'; gach.t0 = 0; gCap.c[1] = -9;
     if (gCap.tex) gl.deleteTexture(gCap.tex); gCap.tex = makeTex(cv(128, 128, function (g) { g.fillStyle = '#F6EDE0'; g.beginPath(); g.arc(64, 64, 58, 0, Math.PI); g.fill(); g.fillStyle = q[1]; g.beginPath(); g.arc(64, 64, 58, Math.PI, 0); g.fill(); g.fillRect(4, 58, 120, 10); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.arc(64, 64, 42, 3.5, 4.3); g.stroke(); })); gachaPanel();
   }
   function gachaPop() { if (!gach || gach.st !== 'got') return; gach.st = 'open'; gCap.c[1] = -9; dirty = true; gachaPanel(); }
@@ -1139,7 +1139,7 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
   }
   function ask(a) {
     if (a === 'x') { talk(false); return; }
-    if (a === 'gacha') { openGacha(); return; } if (a === 'body' || a === 'color') { openTest(a); return; } if (a === 'start') { var th = TESTS[tst].hash; window.Store3D.visiting = true; location.hash = th; return; } if (a === 'gturn') { gachaTurn(); return; } if (a === 'gpop') { gachaPop(); return; } if (a === 'gsee') { var gs = gach && gach.see; if (gs >= 0) { gach.aim = 0; talk(false); setFocus(gs); sheetEl.insertAdjacentHTML('afterbegin', '<div class="s3-by">扭蛋幫你配的幸運色，點進去可以選顏色</div>'); } return; }
+    if (a === 'gacha') { openGacha(); return; } if (a === 'body' || a === 'color') { openTest(a); return; } if (a === 'start') { var th = TESTS[tst].hash; tally(tst); window.Store3D.visiting = true; location.hash = th; return; } if (a === 'gturn') { gachaTurn(); return; } if (a === 'gpop') { gachaPop(); return; } if (a === 'gsee') { var gs = gach && gach.see; if (gs >= 0) { gach.aim = 0; talk(false); setFocus(gs); sheetEl.insertAdjacentHTML('afterbegin', '<div class="s3-by">扭蛋幫你配的幸運色，點進去可以選顏色</div>'); } return; }
     if (a === 'line') { var l = lineLink(); if (l) window.open(l.href, '_blank', 'noopener'); return; }
     if (a === 'nail') { talk(false); glideTo({ x: 0.6, y: EYE, z: -9.9, yaw: 2.1, pitch: -0.18 }); return; }
     if (a.indexOf('zone:') === 0) { goZone(zonesOut.findIndex(function (z) { return z.key === a.slice(5); })); return; }
@@ -1474,8 +1474,20 @@ cards.forEach(function (c, i) { if (c.run) return; var g = i === focus ? 1 : 0; 
   function showHint() { var co = matchMedia('(pointer:coarse)').matches; hintEl.innerHTML = !inn() && roam ? (co ? '左右滑：轉頭　上下滑：走動' : '左右拖曳：轉頭　滾輪：走動') + '<br>點地上：走過去　點店面：回店裡' : co ? '左右滑：轉頭　上下滑：走動<br>點衣服：翻衣架、看細節' : '左右拖曳：轉頭　滾輪：走動<br>點衣服：翻衣架、看細節'; hintEl.style.opacity = 1; }
   function hideHint() { hintEl.style.opacity = 0; }
 
+  // ── 人數統計：同一台裝置一天只算一次，不記任何個人資料；開過 POS 的瀏覽器（店家自己）和本機測試不算 ──
+  function tally(ev) {
+    if (typeof gaEvent === 'function' && ev !== 'enter') { try { gaEvent('store3d_' + ev, {}); } catch (e) { } }
+    try {
+      if (localStorage.getItem('pos_device_id') || typeof APPS_SCRIPT_URL === 'undefined' || !APPS_SCRIPT_URL || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !qs.has('trk'))) return;
+      var d = gDay(), o = null; try { o = JSON.parse(localStorage.getItem('ww_s3_day')); } catch (e) { } if (!o || o.d !== d || !Array.isArray(o.e)) o = { d: d, e: [] };
+      var evs = [], k = ev === 'enter' ? 'visitors' : ev; if (ev === 'enter') evs.push('enter');
+      if (o.e.indexOf(k) < 0) { o.e.push(k); evs.push(k); localStorage.setItem('ww_s3_day', JSON.stringify(o)); }
+      if (evs.length) fetch(APPS_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'trackStore3d', evs: evs }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, keepalive: true }).catch(function () { });
+    } catch (e) { } // 記不到就算了，不影響逛店
+  }
+
   // ── 進出店 ─────────────────────────────────────────────────
-  function visit(id) { window.Store3D.visiting = true; openProduct(id); } // 從店裡點進商品，返回時回到店裡
+  function visit(id) { tally('product'); window.Store3D.visiting = true; openProduct(id); } // 從店裡點進商品，返回時回到店裡
   function exit() { location.hash = ''; }
   function openStore() {
     if (active) return;
@@ -1489,7 +1501,7 @@ cards.forEach(function (c, i) { if (c.run) return; var g = i === focus ? 1 : 0; 
       if (!build()) { sig = ''; if (++tries > 60) { loadEl.textContent = '商品還沒載入，請稍後再試一次'; return; } waitTimer = setTimeout(wait, 300); return; }
       if (before !== sig && focus >= 0) { focus = -1; root.classList.remove('peek'); cam.y = EYE; }
       loadEl.classList.add('off'); start(); pump(); canvas.focus({ preventScroll: true });
-      if (!entered) { entered = true; setTimeout(function () { if (active && !inn() && !roam && !glide) goIn(); }, reduce ? 0 : 1700); if (typeof gaEvent === 'function') { try { gaEvent('store3d_enter', {}); } catch (e) { } } }
+      if (!entered) { entered = true; setTimeout(function () { if (active && !inn() && !roam && !glide) goIn(); }, reduce ? 0 : 1700); if (typeof gaEvent === 'function') { try { gaEvent('store3d_enter', {}); } catch (e) { } } tally('enter'); }
     })();
   }
   function closeStore() { if (talking) talk(false); if (!active) return; active = false; mPlay(); mMenu(false); clearInterval(envTimer); cancelAnimationFrame(raf); raf = 0; drag = null; keys = {}; velYaw = velWalk = 0; root.classList.remove('on'); document.body.style.overflow = ''; }
