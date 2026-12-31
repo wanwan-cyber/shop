@@ -65,6 +65,7 @@
     '.t-box svg{width:104px;height:104px}.t-list{grid-template-columns:1fr!important}.t-list button{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 16px;font-size:16px}.t-list small{font-size:13px;font-weight:400;opacity:.85}' +
     '.s3-party{position:absolute!important;left:14px;top:calc(68px + env(safe-area-inset-top,0px));height:44px;padding:0 16px!important;border-radius:22px;background:#2E2521!important;color:#FFE9B0!important;box-shadow:0 2px 10px rgba(74,63,53,.3);display:flex;align-items:center;gap:8px;white-space:nowrap}.s3-party small{font-size:13px}.s3-party b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}.s3-party.off,#store3d.peek .s3-party,#store3d.talk .s3-party{visibility:hidden}' +
     '.s3-big{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;overflow:hidden;z-index:4}.s3-big.on{display:flex}.s3-big i{font:700 min(52vw,38vh)/1 "Helvetica Neue",Arial,sans-serif;color:#FFF3D6;text-shadow:0 0 34px rgba(40,28,18,.75),0 3px 10px rgba(40,28,18,.6);margin-top:34vh;animation:pPop .9s cubic-bezier(.2,.8,.3,1) both}.p-hny{display:flex;flex-direction:column;align-items:center;padding:26px 38px 30px;border-radius:28px;background:rgba(46,37,33,.88);color:#FFF3D6;animation:pPop .6s cubic-bezier(.2,.8,.3,1) both}.p-hny em{font:italic 24px/1.3 Georgia,serif;color:#F0C96A}.p-hny b{font:700 84px/1.1 Georgia,serif}.p-hny span{font-size:20px}.s3-big u{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:pFall linear both}@keyframes pPop{from{transform:scale(1.35);opacity:0}to{transform:none;opacity:1}}@keyframes pFall{to{transform:translate(30px,106vh) rotate(620deg)}}' +
+    '.p-envs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px;max-width:320px;margin:0 auto}.p-envs button{padding:4px;border-radius:12px;transition:transform .2s,opacity .35s}.p-envs button:active{transform:scale(.95)}.p-envs svg{display:block;width:100%;max-height:19vh;overflow:visible;filter:drop-shadow(0 3px 5px rgba(120,40,30,.28))}.p-envs .gone{opacity:.18}.p-envs .pick{animation:eShake .5s ease-in-out both}.e-card{animation:eCard .7s .5s cubic-bezier(.2,.8,.3,1) both}.p-card i{font-style:normal;font-size:16px;line-height:1.5;margin:2px 0 6px}.p-new{animation:pPop .5s cubic-bezier(.2,.8,.3,1) both}@keyframes eShake{0%,100%{transform:none}25%{transform:rotate(-5deg) scale(1.06)}60%{transform:rotate(5deg) scale(1.08)}}@keyframes eCard{from{transform:translateY(26px)}to{transform:translateY(-10px)}}@media(prefers-reduced-motion:reduce){.p-envs .pick,.e-card,.p-new{animation:none}}' +
     '.p-left{font:700 46px/1.15 "Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;color:#6E5535}.p-tx{font-size:16px;line-height:1.65;margin:4px 0 16px}.p-card{padding:20px 20px 16px;border-radius:18px;background:#2E2521;color:#FFF3D6;display:flex;flex-direction:column;gap:4px;text-align:center}.p-card em{font:italic 19px/1.3 Georgia,serif;color:#F0C96A}.p-card>b{font-size:25px;line-height:1.35}.p-card>span{font-size:15px}.p-card dl{display:flex;justify-content:space-between;margin:14px 0 0;padding-top:12px;border-top:1px dashed rgba(255,233,176,.45)}.p-card dt{font-size:12px;opacity:.85}.p-card dd{margin:0;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}@media(prefers-reduced-motion:reduce){.s3-big i,.p-hny{animation:none}}' +
     '.s3-by{font-size:13px;color:#6B5D4F;margin-bottom:4px}' +
     '@media(prefers-reduced-motion:reduce){#store3d *{transition:none!important}}';
@@ -1012,7 +1013,7 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
   function panelOpen() { talking = true; if (K) { K.hold = 1; K.text = ''; K.until = 0; } root.classList.add('talk'); dirty = true; var b = talkEl.querySelector('.main'); if (b) b.focus({ preventScroll: true }); }
   function openGames() { // 遊戲區選單
     if (!inn()) { goIn(openGames); return; } if (focus >= 0) unfocus(); if (talking) talk(false); hideHint();
-    talkEl.innerHTML = '<button class="s3-x" type="button" data-a="x" aria-label="關閉">✕</button><div class="s3-line"><b>遊戲區</b>想玩哪一個？</div><div class="s3-asks t-list"><button type="button" class="main" data-a="gacha">今日幸運色<small>一天轉一次</small></button><button type="button" data-a="body">身型診斷<small>找適合你的穿搭</small></button><button type="button" data-a="color">色彩心理測驗<small>憑直覺挑顏色</small></button></div>';
+    talkEl.innerHTML = '<button class="s3-x" type="button" data-a="x" aria-label="關閉">✕</button><div class="s3-line"><b>遊戲區</b>想玩哪一個？</div><div class="s3-asks t-list">' + (party() ? '<button type="button" class="main" data-a="gift">新年抽紅包<small>' + (gfGet() ? '看我抽到的獎' : '折價券，每個都有獎') + '</small></button>' : '') + '<button type="button"' + (party() ? '' : ' class="main"') + ' data-a="gacha">今日幸運色<small>一天轉一次</small></button><button type="button" data-a="body">身型診斷<small>找適合你的穿搭</small></button><button type="button" data-a="color">色彩心理測驗<small>憑直覺挑顏色</small></button></div>';
     panelOpen();
   }
   function openTest(k) {
@@ -1143,7 +1144,7 @@ quad([42, -3, 36], [-42, -3, 36], [-42, 90, 36], [42, 90, 36], [0, 0, -1], '#CDD
       '<button type="button" data-a="pick"' + (extra ? '' : ' class="main"') + '>幫我挑一件</button><button type="button" data-a="wx">今天穿什麼好</button><button type="button" data-a="nail">帶我看美甲區</button>' + (lineLink() ? '<button type="button" data-a="line">用 LINE 問店家</button>' : '') + '<button type="button" data-a="body">身型診斷</button><button type="button" data-a="color">色彩測驗</button><button type="button" class="wide" data-a="gacha">轉今日幸運色</button></div>';
   }
   function ask(a) {
-    if (a === 'x') { talk(false); return; } if (a === 'gift') { giftPanel(); return; } if (a === 'works') { toParty(); return; }
+    if (a === 'x') { talk(false); return; } if (a === 'gift') { envPanel(); return; } if (a.indexOf('env:') === 0) { envPick(+a.slice(4)); return; } if (a === 'works') { toParty(); return; }
     if (a === 'gacha') { openGacha(); return; } if (a === 'body' || a === 'color') { openTest(a); return; } if (a === 'start') { var th = TESTS[tst].hash; tally(tst); window.Store3D.visiting = true; location.hash = th; return; } if (a === 'gturn') { gachaTurn(); return; } if (a === 'gpop') { gachaPop(); return; } if (a === 'gsee') { var gs = gach && gach.see; if (gs >= 0) { gach.aim = 0; talk(false); setFocus(gs); sheetEl.insertAdjacentHTML('afterbegin', '<div class="s3-by">扭蛋幫你配的幸運色，點進去可以選顏色</div>'); } return; }
     if (a === 'line') { var l = lineLink(); if (l) window.open(l.href, '_blank', 'noopener'); return; }
     if (a === 'nail') { talk(false); glideTo({ x: 0.6, y: EYE, z: -9.9, yaw: 2.1, pitch: -0.18 }); return; }
@@ -1514,15 +1515,15 @@ cards.forEach(function (c, i) { if (c.run) return; var g = i === focus ? 1 : 0; 
   }
   var BOARD = { c: [0.9, 3.72, 1.86], r: [1.9, 0, 0], u: [0, 0.475, 0] };
   function pTick() {
-    if (!active) return; var on = party(), L2 = left(), sec = on ? L2.s : -2, txt = on ? (L2.s ? '<small>跨年倒數</small><b>' + L2.tx + '</b>' : '<b>新年快樂</b>') : gfOk() ? '<b>我的小禮卡</b>' : '';
+    if (!active) return; var on = party(), L2 = left(), sec = on ? L2.s : -2, txt = on ? (L2.s ? '<small>跨年倒數</small><b>' + L2.tx + '</b>' : '<b>新年快樂</b>') : gfOk() ? '<b>我的紅包</b>' : '';
     if (pEl.innerHTML !== txt) pEl.innerHTML = txt; pEl.classList.toggle('off', !txt || !entered);
     if (sec === pSec) return; var was = pSec; pSec = sec; if (on) { boardArt(); dirty = true; }
     var c = talkEl.querySelector('.p-left'); if (c && talking) c.textContent = L2.s ? L2.tx : '2027';
     if (was === -1) return; // 剛進店
-    if (was === -2 || sec === -2) { setEnv(); build(); if (talking && pOpen === 'party') talk(false); return; }
+    if (was === -2 || sec === -2) { setEnv(); build(); if (talking && talkEl.querySelector('.p-left,.p-envs')) talk(false); return; }
     if (sec === 60 && inn() && K && !talking && focus < 0) { K.wave = 1500; clerkSay('剩一分鐘！要不要到外面看煙火', 9000); }
     if (sec > 0 && sec <= 10) { bigEl.innerHTML = '<i>' + sec + '</i>'; bigEl.classList.add('on'); }
-    if (sec === 0 && was > 0) { setEnv(); if (K) { K.wave = 5000; clerkSay('新年快樂！', 9000); } if (was < 5) cheer(); if (talking && pOpen === 'party') partyPanel(); }
+    if (sec === 0 && was > 0) { setEnv(); if (K) { K.wave = 5000; clerkSay('新年快樂！', 9000); } if (was < 5) cheer(); if (talking && talkEl.querySelector('.p-left')) partyPanel(); }
   }
   function cheer() {
     var h = '<div class="p-hny"><em>Happy New Year</em><b>2027</b><span>新年快樂</span></div>', i; if (!reduce) for (i = 0; i < 46; i++) h += '<u style="left:' + (i * 37 % 100) + '%;background:' + ['#D9A441', '#F3D58A', '#C98B7A', '#FFF6E2'][i % 4] + ';animation-delay:' + (i * 53 % 190) / 100 + 's;animation-duration:' + (3.2 + i % 5 * 0.45) + 's"></u>';
@@ -1530,11 +1531,32 @@ cards.forEach(function (c, i) { if (c.run) return; var g = i === focus ? 1 : 0; 
   }
   function partyPanel() {
     if (!party()) { if (gfOk()) giftPanel(); return; } pOpen = 'party'; var L2 = left(), dark = env.night > 0.6, got = gfOk();
-    talkEl.innerHTML = '<button class="s3-x" type="button" data-a="x" aria-label="關閉">✕</button><div class="s3-line" style="margin-bottom:6px"><b>跨年倒數派對</b></div><div class="p-left">' + (L2.s ? L2.tx : '2027') + '</div><p class="p-tx">' + (L2.s ? '今晚 12 點，店門口放煙火。' : '新年快樂！晚上店門口都有煙火。') + '<br>來逛的朋友，都有一份新年小禮。</p><div class="s3-asks"><button type="button" class="main wide" data-a="gift">' + (got ? '看我的小禮卡' : '拆新年小禮') + '</button><button type="button" class="wide" data-a="works">' + (dark || !L2.s ? '到店門口看煙火' : '到店門口看倒數') + '</button></div>'; panelOpen();
+    talkEl.innerHTML = '<button class="s3-x" type="button" data-a="x" aria-label="關閉">✕</button><div class="s3-line" style="margin-bottom:6px"><b>跨年倒數派對</b></div><div class="p-left">' + (L2.s ? L2.tx : '2027') + '</div><p class="p-tx">' + (L2.s ? '今晚 12 點，店門口放煙火。' : '新年快樂！晚上店門口都有煙火。') + '<br>抽紅包拿折價券，每個都有獎。</p><div class="s3-asks"><button type="button" class="main wide" data-a="gift">' + (got ? '看我抽到的獎' : '抽新年紅包') + '</button><button type="button" class="wide" data-a="works">' + (dark || !L2.s ? '到店門口看煙火' : '到店門口看倒數') + '</button></div>'; panelOpen();
   }
-  function giftPanel() {
-    var o = gfGet(); if (!o) { if (!party()) return; o = gfMem = { no: String(1000 + Math.floor(Math.random() * 9000)), d: new Date(pNow() + 288e5).toISOString().slice(0, 10) }; try { localStorage.setItem('ww_ny_gift', JSON.stringify(o)); } catch (e) { } if (typeof gaEvent === 'function') { try { gaEvent('store3d_gift', {}); } catch (e) { } } }
-    pOpen = 'gift'; talkEl.innerHTML = '<button class="s3-x" type="button" data-a="x" aria-label="關閉">✕</button><div class="s3-line" style="margin-bottom:10px"><b>跨年倒數派對</b></div><div class="p-card"><em>Happy 2027</em><b>' + GIFT.name + '</b><span>' + GIFT.rule + '</span><dl><div><dt>領取日</dt><dd>' + o.d.slice(5).replace('-', '/') + '</dd></div><div><dt>編號</dt><dd>' + o.no + '</dd></div><div><dt>使用期限</dt><dd>到 ' + GIFT.untilTx + '</dd></div></dl></div><p class="g-note">先截圖存起來，到店給店員看就可以<br>每人限領一份，送完為止・新竹湖口明德街210號</p><div class="s3-asks" style="margin-top:12px"><button type="button" class="main wide" data-a="x">繼續逛</button></div>'; panelOpen();
+  var PRIZE = {
+    c50: { p: 25, name: '折價券 50 元', rule: '到店單筆滿 500 元，折 50 元', note: '限到店使用，不能折官網訂單<br>每人限用一次' },
+    c30: { p: 75, name: '折價券 30 元', rule: '到店單筆滿 300 元，折 30 元', note: '限到店使用，不能折官網訂單<br>每人限用一次' },
+    gift: { p: 0, name: GIFT.name, rule: GIFT.rule, note: '每人限領一份，送完為止' } // 12/31 改抽折價券之前領過的人，卡片照樣有效
+  };
+  function draw1() { var r = Math.random() * 100, k; for (k in PRIZE) { r -= PRIZE[k].p; if (r < 0) return k; } return 'c30'; }
+  // 抽紅包：挑一個拆開，每個都有獎，抽到的祝福不一樣；一人抽一次
+  var WISH = ['今年穿什麼都好看', '荷包滿滿，衣櫃也滿滿', '想去的地方都會到', '每天出門都有好心情', '好事一件接一件', '喜歡的人也喜歡你', '平安健康，睡得香甜', '努力的事都有回報'];
+  function envArt(open) { return '<svg viewBox="0 0 90 120" aria-hidden="true">' + (open ? '<g class="e-card"><rect x="13" y="12" width="64" height="84" rx="4" fill="#FFF6E2" stroke="#E3C27A" stroke-width="1.5"/><text x="45" y="42" text-anchor="middle" font-size="19" font-weight="700" fill="#B5332A" font-family="PingFang TC,Noto Sans TC,sans-serif">2027</text></g>' : '') + '<path d="M4 ' + (open ? 38 : 8) + 'a4 4 0 0 1 4-4h74a4 4 0 0 1 4 4V112a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#C23B2E"/><path class="e-flap" d="M4 ' + (open ? '37Q45 62 86 37V34H4z' : '8a4 4 0 0 1 4-4h74a4 4 0 0 1 4 4V34Q45 66 4 34z') + '" fill="#A62E24"/><circle cx="45" cy="' + (open ? 80 : 50) + '" r="15" fill="#E9BE5C"/><text x="45" y="' + (open ? 86.5 : 56.5) + '" text-anchor="middle" font-size="18" font-weight="700" fill="#A62E24" font-family="PingFang TC,Noto Sans TC,sans-serif">福</text></svg>'; }
+  function envPanel() {
+    if (gfGet()) { giftPanel(); return; } if (!party()) return; pOpen = 'env'; if (!inn() && !roam) return; if (focus >= 0) unfocus(); hideHint(); var h = '', i; for (i = 0; i < 6; i++) h += '<button type="button" data-a="env:' + i + '" aria-label="第 ' + (i + 1) + ' 個紅包">' + envArt() + '</button>';
+    talkEl.innerHTML = '<button class="s3-x" type="button" data-a="x" aria-label="關閉">✕</button><div class="s3-line" style="margin-bottom:12px"><b>新年抽紅包</b>憑直覺，挑一個拆開</div><div class="p-envs">' + h + '</div><p class="g-note">折價券 50 元或 30 元，每個都有獎<br>限到店使用，一人抽一次</p>'; panelOpen();
+  }
+  function envPick(i) {
+    var bs = talkEl.querySelectorAll('.p-envs button'); if (!party() || !bs[i] || talkEl.querySelector('.pick')) return;
+    gfNew(); for (var k = 0; k < bs.length; k++) { bs[k].disabled = true; bs[k].className = k === i ? 'pick' : 'gone'; }
+    var me = bs[i], done = function () { if (talking && talkEl.contains(me)) giftPanel(1); }; me.innerHTML = envArt(1); if (reduce) done(); else setTimeout(done, 1500);
+  }
+  function gfNew() {
+    var o = gfMem = { no: String(1000 + Math.floor(Math.random() * 9000)), d: new Date(pNow() + 288e5).toISOString().slice(0, 10), w: Math.floor(Math.random() * WISH.length), k: draw1() }; try { localStorage.setItem('ww_ny_gift', JSON.stringify(o)); } catch (e) { } if (typeof gaEvent === 'function') { try { gaEvent('store3d_gift', { prize: o.k }); } catch (e) { } } return o;
+  }
+  function giftPanel(fresh) {
+    var o = gfGet(); if (!o) return; var wish = WISH[o.w], pz = PRIZE[o.k] || PRIZE.gift;
+    pOpen = 'gift'; talkEl.innerHTML = '<button class="s3-x" type="button" data-a="x" aria-label="關閉">✕</button><div class="s3-line" style="margin-bottom:10px"><b>' + (fresh ? '抽到了！' : '我的新年紅包') + '</b></div><div class="p-card' + (fresh ? ' p-new' : '') + '"><em>Happy 2027</em>' + (wish ? '<i>' + wish + '</i>' : '') + '<b>' + pz.name + '</b><span>' + pz.rule + '</span><dl><div><dt>領取日</dt><dd>' + o.d.slice(5).replace('-', '/') + '</dd></div><div><dt>編號</dt><dd>' + o.no + '</dd></div><div><dt>使用期限</dt><dd>到 ' + GIFT.untilTx + '</dd></div></dl></div><p class="g-note">先截圖存起來，到店給店員看就可以<br>' + pz.note + '<br>新竹湖口明德街210號</p><div class="s3-asks" style="margin-top:12px"><button type="button" class="main wide" data-a="x">繼續逛</button></div>'; panelOpen();
   }
   function toParty() { // 走到馬路上，回頭看店門口的燈箱和煙火
     var side = canvas.clientWidth > canvas.clientHeight, v = { x: 1.9, y: EYE, z: 7.3, yaw: -0.16, pitch: side ? 0.27 : 0.33 };
@@ -1562,6 +1584,6 @@ cards.forEach(function (c, i) { if (c.run) return; var g = i === focus ? 1 : 0; 
   function closeStore() { if (talking) talk(false); if (!active) return; active = false; mPlay(); mMenu(false); clearInterval(envTimer); clearInterval(pTimer); clearTimeout(pShow); bigEl.classList.remove('on'); bigEl.innerHTML = ''; cancelAnimationFrame(raf); raf = 0; drag = null; keys = {}; velYaw = velWalk = 0; root.classList.remove('on'); document.body.style.overflow = ''; }
   function route() { if (!/^#\/(product\/|body-check|colortest)/.test(location.hash)) window.Store3D.visiting = false; if (location.hash === '#/store') openStore(); else closeStore(); }
   window.addEventListener('hashchange', route);
-  window.Store3D = { route: route, visiting: false, _dbg: function () { return { cam: cam, L: L, n: cards.length, zones: zonesOut, focus: focus, runs: runs, cards: cards, queue: queue.length, loading: loading, setFocus: setFocus, goZone: goZone, clerk: K, spots: SPOTS, rects: rects, mus: mus, STY: STY, mChain: mChain, talk: talk, ask: ask, env: env, toParty: toParty, pTick: pTick }; } };
+  window.Store3D = { route: route, visiting: false, _dbg: function () { return { cam: cam, L: L, n: cards.length, zones: zonesOut, focus: focus, runs: runs, cards: cards, queue: queue.length, loading: loading, setFocus: setFocus, goZone: goZone, clerk: K, spots: SPOTS, rects: rects, mus: mus, STY: STY, mChain: mChain, talk: talk, ask: ask, env: env, toParty: toParty, draw1: draw1, pTick: pTick }; } };
   route();
 })();

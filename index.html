@@ -9275,14 +9275,14 @@ function initBodyCheck() {
   function load(cb) {
     if (window.Store3D) { cb(); return; }
     if (loading) return; loading = true;
-    var s = document.createElement('script'); s.src = './store3d.js?v=21';
+    var s = document.createElement('script'); s.src = './store3d.js?v=22';
     s.onload = function () { loading = false; cb(); };
     s.onerror = function () { loading = false; s.remove(); location.hash = ''; toast('3D 店面載入失敗，請再試一次'); };
     document.head.appendChild(s);
   }
   // 跨年倒數派對：12/31～1/1（台灣時間）入口換文案，過了自動換回來
   var pn = Date.now(), pq = new URLSearchParams(location.search).get('pt'), p0 = Date.UTC(2026, 11, 31, 16); if (pq && location.hostname === 'localhost') pn = Date.parse(pq + '+08:00');
-  if (pn >= p0 - 864e5 && pn < p0 + 864e5) document.getElementById('storeDoorTx').innerHTML = '<b>跨年倒數派對</b><span>看煙火，領到店小禮</span>';
+  if (pn >= p0 - 864e5 && pn < p0 + 864e5) document.getElementById('storeDoorTx').innerHTML = '<b>跨年倒數派對</b><span>看煙火，抽新年紅包</span>';
   window.goStore3D = function () { load(function () { location.hash = '#/store'; }); };
   function check() { if (location.hash === '#/store' && !window.Store3D) load(function () {}); }
   window.addEventListener('hashchange', check); check();
